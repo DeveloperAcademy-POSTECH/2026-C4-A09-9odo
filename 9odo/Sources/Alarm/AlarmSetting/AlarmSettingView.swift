@@ -8,10 +8,11 @@
 
 import SwiftUI
 import AlarmKit
+internal import Combine
 
-struct AlarmMainView: View {
+struct AlarmSettingView: View {
     @State private var viewModel = AlarmViewModel()
-    @State private var audioManager = AudioRecorderManager()
+//    @State private var audioManager = AudioRecorderManager()
     
     var body: some View {
         NavigationStack {
@@ -27,21 +28,21 @@ struct AlarmMainView: View {
                     // 녹음 버튼
                     VStack(spacing: 10) {
                         Button(action: {
-                            audioManager.toggleRecording()
+                            viewModel.audioManager.toggleRecording()
                         }) {
                             ZStack {
                                 Circle()
-                                    .fill(audioManager.isRecording ? Color.red : (audioManager.hasRecorded ? Color.green : Color.gray.opacity(0.2)))
+                                    .fill(viewModel.audioManager.isRecording ? Color.red : (viewModel.audioManager.hasRecorded ? Color.green : Color.gray.opacity(0.2)))
                                     .frame(width: 70, height: 70)
                                 
-                                Image(systemName: audioManager.isRecording ? "stop.fill" : (audioManager.hasRecorded ? "checkmark" : "mic.fill"))
+                                Image(systemName: viewModel.audioManager.isRecording ? "stop.fill" : (viewModel.audioManager.hasRecorded ? "checkmark" : "mic.fill"))
                                     .font(.title)
                                     .foregroundColor(.white)
                             }
                         }
-                        .disabled(!audioManager.isAuthorized)
+                        .disabled(!viewModel.audioManager.isAuthorized)
                         
-                        Text(audioManager.isRecording ? "녹음 중..." : (audioManager.hasRecorded ? "녹음 완료" : "버튼을 눌러 다짐 알람 녹음"))
+                        Text(viewModel.audioManager.isRecording ? "녹음 중..." : (viewModel.audioManager.hasRecorded ? "녹음 완료" : "버튼을 눌러 다짐 알람 녹음"))
                             .font(.caption)
                             .foregroundColor(.gray)
                     }
@@ -49,8 +50,8 @@ struct AlarmMainView: View {
                     
                     Button(action: {
                         Task {
-                            await viewModel.scheduleAlarm(soundName: audioManager.soundFileName)
-                            audioManager.hasRecorded = false
+                            await viewModel.scheduleAlarm()
+//                            viewModel.audioManager.hasRecorded = false
                         }
                     }) {
                         Text("알람 맞추기")
@@ -61,7 +62,7 @@ struct AlarmMainView: View {
                             .background(viewModel.isAuthorized ? Color.blue : Color.gray)
                             .cornerRadius(12)
                     }
-                    .disabled(!viewModel.isAuthorized || !audioManager.hasRecorded)
+                    .disabled(!viewModel.isAuthorized || !viewModel.audioManager.hasRecorded)
                     .padding(.horizontal, 20)
                 }
                 .padding(.top, 20)
@@ -119,11 +120,22 @@ struct AlarmMainView: View {
                 }
                 Spacer()
             }
-            .navigationTitle("9odo 알람 세팅")
+            .navigationTitle("알람 세팅")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 Task {
                     await viewModel.requestAuthorization()
+                    viewModel.fetchAlarms()
+                }
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(for: Notification.Name("ShowVoiceMission"))
+                    .receive(on: RunLoop.main)
+            ) { notification in
+                viewModel.handleMissionIntent(notification: notification)
+            }
+            .fullScreenCover(isPresented: $viewModel.showVoiceMission) {
+                VoiceMissionView(alarmID: viewModel.activeAlarmID) {
                     viewModel.fetchAlarms()
                 }
             }
@@ -132,5 +144,5 @@ struct AlarmMainView: View {
 }
 
 #Preview {
-    AlarmMainView()
+    AlarmSettingView()
 }

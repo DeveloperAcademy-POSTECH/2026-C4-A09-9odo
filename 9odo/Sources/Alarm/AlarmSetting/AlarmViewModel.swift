@@ -18,6 +18,11 @@ class AlarmViewModel {
     var scheduledAlarms: [Alarm] = []
     var isAuthorized: Bool = false
     
+    var audioManager = AudioRecorderManager()
+    
+    var showVoiceMission: Bool = false
+    var activeAlarmID: String? = nil
+    
     // UI 관여 x
     @ObservationIgnored private let alarmManager = AlarmManager.shared
     
@@ -44,8 +49,9 @@ class AlarmViewModel {
         }
     }
     
-    func scheduleAlarm(soundName: String) async {
+    func scheduleAlarm() async {
         let alarmID = UUID()
+        let soundName = audioManager.soundFileName
         
         let alertContent = AlarmPresentation.Alert(
             title: "다짐을 외칠 시간입니다",
@@ -75,6 +81,10 @@ class AlarmViewModel {
             let _ = try await alarmManager.schedule(id: alarmID, configuration: configuration)
             print("알람 예약 완료: \(wakeUpTime)")
             fetchAlarms()
+            
+            DispatchQueue.main.async {
+                self.audioManager.hasRecorded = false
+            }
         } catch {
             print("알람 예약 실패: \(error)")
         }
@@ -87,5 +97,13 @@ class AlarmViewModel {
         } catch {
             print("알람 삭제 실패: \(error)")
         }
+    }
+    
+    // MARK: - Intent 신호 처리 로직
+    func handleMissionIntent(notification: Notification) {
+        if let idString = notification.object as? String {
+            self.activeAlarmID = idString
+        }
+        self.showVoiceMission = true
     }
 }

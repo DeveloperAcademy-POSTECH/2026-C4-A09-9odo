@@ -75,10 +75,10 @@ class AudioRecorderManager: NSObject, AVAudioRecorderDelegate {
                 self.isRecording = true
                 self.hasRecorded = false
             }
-            print("🎙️ 녹음 시작됨: \(fileUrl.path)")
+            print("녹음 시작됨: \(fileUrl.path)")
             
         } catch {
-            print("❌ 녹음 시작 실패: \(error)")
+            print("녹음 시작 실패: \(error)")
         }
     }
     
@@ -88,6 +88,6 @@ class AudioRecorderManager: NSObject, AVAudioRecorderDelegate {
             self.isRecording = false
             self.hasRecorded = true
         }
-        print("🛑 녹음 완료!")
+        print("녹음 완료")
     }
 }
