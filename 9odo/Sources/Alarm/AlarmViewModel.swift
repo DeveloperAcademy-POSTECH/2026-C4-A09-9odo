@@ -10,6 +10,7 @@ import Foundation
 import AlarmKit
 import Observation
 import SwiftUI
+import ActivityKit
 
 @Observable 
 class AlarmViewModel {
@@ -43,11 +44,11 @@ class AlarmViewModel {
         }
     }
     
-    func scheduleAlarm() async {
+    func scheduleAlarm(soundName: String) async {
         let alarmID = UUID()
         
         let alertContent = AlarmPresentation.Alert(
-            title: "일어나 다짐을 외칠 시간입니다",
+            title: "다짐을 외칠 시간입니다",
             secondaryButton: AlarmButton(text: "다짐 외치러 가기", textColor: .white, systemImageName: "mic.fill"),
             secondaryButtonBehavior: .custom
         )
@@ -66,7 +67,8 @@ class AlarmViewModel {
         let configuration = AlarmManager.AlarmConfiguration<MissionMetadata>(
             schedule: .relative(.init(time: time)),
             attributes: attributes,
-            secondaryIntent: OpenMissionIntent(alarmID: alarmID.uuidString) 
+            secondaryIntent: OpenMissionIntent(alarmID: alarmID.uuidString),
+            sound: .named(soundName)
         )
         
         do {

@@ -11,6 +11,7 @@ import AlarmKit
 
 struct AlarmMainView: View {
     @State private var viewModel = AlarmViewModel()
+    @State private var audioManager = AudioRecorderManager()
     
     var body: some View {
         NavigationStack {
@@ -23,9 +24,33 @@ struct AlarmMainView: View {
                         .labelsHidden()
                         .frame(height: 200)
                     
+                    // 녹음 버튼
+                    VStack(spacing: 10) {
+                        Button(action: {
+                            audioManager.toggleRecording()
+                        }) {
+                            ZStack {
+                                Circle()
+                                    .fill(audioManager.isRecording ? Color.red : (audioManager.hasRecorded ? Color.green : Color.gray.opacity(0.2)))
+                                    .frame(width: 70, height: 70)
+                                
+                                Image(systemName: audioManager.isRecording ? "stop.fill" : (audioManager.hasRecorded ? "checkmark" : "mic.fill"))
+                                    .font(.title)
+                                    .foregroundColor(.white)
+                            }
+                        }
+                        .disabled(!audioManager.isAuthorized)
+                        
+                        Text(audioManager.isRecording ? "녹음 중..." : (audioManager.hasRecorded ? "녹음 완료" : "버튼을 눌러 다짐 알람 녹음"))
+                            .font(.caption)
+                            .foregroundColor(.gray)
+                    }
+                    .padding(.vertical, 10)
+                    
                     Button(action: {
                         Task {
-                            await viewModel.scheduleAlarm()
+                            await viewModel.scheduleAlarm(soundName: audioManager.soundFileName)
+                            audioManager.hasRecorded = false
                         }
                     }) {
                         Text("알람 맞추기")
@@ -36,7 +61,7 @@ struct AlarmMainView: View {
                             .background(viewModel.isAuthorized ? Color.blue : Color.gray)
                             .cornerRadius(12)
                     }
-                    .disabled(!viewModel.isAuthorized)
+                    .disabled(!viewModel.isAuthorized || !audioManager.hasRecorded)
                     .padding(.horizontal, 20)
                 }
                 .padding(.top, 20)
