@@ -11,7 +11,7 @@ import SwiftUI
 struct _odoApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            AlarmMainView()
         }
     }
 }

@@ -10,22 +10,9 @@
 		6341EB963003902D0039EAA4 /* 9odo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = 9odo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		6341EBAB30039A4F0039EAA4 /* Exceptions for "9odo" folder in "9odo" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				"-odo-Info.plist",
-			);
-			target = 6341EB953003902D0039EAA4 /* 9odo */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		6341EB983003902D0039EAA4 /* 9odo */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				6341EBAB30039A4F0039EAA4 /* Exceptions for "9odo" folder in "9odo" target */,
-			);
 			path = 9odo;
 			sourceTree = "<group>";
 		};
