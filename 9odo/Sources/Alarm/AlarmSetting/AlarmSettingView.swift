@@ -1,0 +1,148 @@
+//
+//  AlarmMainView.swift
+//  9odo
+//
+//  Created by 김나영 on 7/12/26.
+//
+
+
+import SwiftUI
+import AlarmKit
+internal import Combine
+
+struct AlarmSettingView: View {
+    @State private var viewModel = AlarmViewModel()
+//    @State private var audioManager = AudioRecorderManager()
+    
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 20) {
+                
+                // MARK: - 상단: 알람 세팅 (TimePicker)
+                VStack(spacing: 15) {
+                    DatePicker("기상 시간", selection: $viewModel.wakeUpTime, displayedComponents: .hourAndMinute)
+                        .datePickerStyle(.wheel)
+                        .labelsHidden()
+                        .frame(height: 200)
+                    
+                    // 녹음 버튼
+                    VStack(spacing: 10) {
+                        Button(action: {
+                            viewModel.audioManager.toggleRecording()
+                        }) {
+                            ZStack {
+                                Circle()
+                                    .fill(viewModel.audioManager.isRecording ? Color.red : (viewModel.audioManager.hasRecorded ? Color.green : Color.gray.opacity(0.2)))
+                                    .frame(width: 70, height: 70)
+                                
+                                Image(systemName: viewModel.audioManager.isRecording ? "stop.fill" : (viewModel.audioManager.hasRecorded ? "checkmark" : "mic.fill"))
+                                    .font(.title)
+                                    .foregroundColor(.white)
+                            }
+                        }
+                        .disabled(!viewModel.audioManager.isAuthorized)
+                        
+                        Text(viewModel.audioManager.isRecording ? "녹음 중..." : (viewModel.audioManager.hasRecorded ? "녹음 완료" : "버튼을 눌러 다짐 알람 녹음"))
+                            .font(.caption)
+                            .foregroundColor(.gray)
+                    }
+                    .padding(.vertical, 10)
+                    
+                    Button(action: {
+                        Task {
+                            await viewModel.scheduleAlarm()
+//                            viewModel.audioManager.hasRecorded = false
+                        }
+                    }) {
+                        Text("알람 맞추기")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(viewModel.isAuthorized ? Color.blue : Color.gray)
+                            .cornerRadius(12)
+                    }
+                    .disabled(!viewModel.isAuthorized || !viewModel.audioManager.hasRecorded)
+                    .padding(.horizontal, 20)
+                }
+                .padding(.top, 20)
+                
+                Divider()
+                    .padding(.vertical, 10)
+                
+                // MARK: - 하단: 설정된 알람 리스트
+                VStack(alignment: .leading) {
+                    Text("예약된 알람")
+                        .font(.headline)
+                        .padding(.horizontal, 20)
+                    
+                    if viewModel.scheduledAlarms.isEmpty {
+                        Text("설정된 알람이 없습니다.")
+                            .foregroundColor(.gray)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.top, 30)
+                    } else {
+                        List {
+                            ForEach(viewModel.scheduledAlarms, id: \.id) { alarm in
+                                HStack {
+                                    VStack(alignment: .leading) {
+                                        Text("기상 알람")
+                                            .font(.subheadline)
+                                        
+                                        if case .relative(let relativeSchedule) = alarm.schedule {
+                                            // 항상 두 자리 숫자로 보이게
+                                            Text(String(format: "%02d:%02d", relativeSchedule.time.hour, relativeSchedule.time.minute))
+                                                .font(.title2)
+                                                .fontWeight(.bold)
+                                                .foregroundColor(.blue)
+                                        } else {
+                                            Text("시간 정보 없음")
+                                                .font(.title2)
+                                                .foregroundColor(.gray)
+                                        }
+                                    }
+                                    
+                                    Spacer()
+                                    
+                                    Button(action: {
+                                        viewModel.deleteAlarm(id: alarm.id)
+                                    }) {
+                                        Image(systemName: "trash.fill")
+                                            .foregroundColor(.red)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                                .padding(.vertical, 8)
+                            }
+                        }
+                        .listStyle(.inset)
+                    }
+                }
+                Spacer()
+            }
+            .navigationTitle("알람 세팅")
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                Task {
+                    await viewModel.requestAuthorization()
+                    viewModel.fetchAlarms()
+                }
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(for: Notification.Name("ShowVoiceMission"))
+                    .receive(on: RunLoop.main)
+            ) { notification in
+                viewModel.handleMissionIntent(notification: notification)
+            }
+            .fullScreenCover(isPresented: $viewModel.showVoiceMission) {
+                VoiceMissionView(alarmID: viewModel.activeAlarmID) {
+                    viewModel.fetchAlarms()
+                }
+            }
+        }
+    }
+}
+
+#Preview {
+    AlarmSettingView()
+}
