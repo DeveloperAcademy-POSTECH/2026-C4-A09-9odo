@@ -25,6 +25,38 @@ struct AlarmSettingView: View {
                         .labelsHidden()
                         .frame(height: 200)
                     
+                    // BGM 선택
+                    VStack(spacing: 4) {
+                        Text("BGM 선택")
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+
+                        Picker("BGM", selection: Binding(
+                            get: { viewModel.audioManager.selectedBGM },
+                            set: { viewModel.audioManager.selectBGM($0) }
+                        )) {
+                            ForEach(BGMTrack.allTracks) { bgm in
+                                Text(bgm.name).tag(bgm)
+                            }
+                        }
+                        .pickerStyle(.wheel)
+                        .frame(height: 100)
+                        .clipped()
+                    }
+                    .disabled(viewModel.audioManager.isRecording || viewModel.audioManager.isMixing)
+
+                    Button(action: {
+                        viewModel.audioManager.toggleBGMPreview(viewModel.audioManager.selectedBGM)
+                    }) {
+                        Label(
+                            viewModel.audioManager.previewingBGM == viewModel.audioManager.selectedBGM ? "미리듣기 정지" : "미리듣기",
+                            systemImage: viewModel.audioManager.previewingBGM == viewModel.audioManager.selectedBGM ? "stop.circle.fill" : "play.circle.fill"
+                        )
+                        .font(.caption)
+                        .foregroundColor(.blue)
+                    }
+                    .disabled(viewModel.audioManager.isRecording || viewModel.audioManager.isMixing)
+
                     // 녹음 버튼
                     VStack(spacing: 10) {
                         Button(action: {

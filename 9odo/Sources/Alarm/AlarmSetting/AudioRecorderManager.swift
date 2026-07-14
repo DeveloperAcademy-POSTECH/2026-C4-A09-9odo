@@ -10,6 +10,16 @@ import AVFoundation
 import Observation
 import Foundation
 
+struct BGMTrack: Identifiable, Equatable, Hashable {
+    let id: Int
+    let name: String
+    let fileName: String
+
+    static let allTracks: [BGMTrack] = (0...8).map {
+        BGMTrack(id: $0, name: "BGM \($0 + 1)", fileName: "bgm\($0)_15s")
+    }
+}
+
 @Observable
 class AudioRecorderManager: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDelegate {
     var isRecording: Bool = false
@@ -17,6 +27,8 @@ class AudioRecorderManager: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDele
     var isAuthorized: Bool = false
     var isMixing: Bool = false
     var isPlaying: Bool = false
+    var selectedBGM: BGMTrack = BGMTrack.allTracks[0]
+    var previewingBGM: BGMTrack? = nil
 
     // 알람 사운드로 쓸 파일명 고정
     let soundFileName = "mission_record.m4a"
@@ -95,6 +107,32 @@ class AudioRecorderManager: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDele
         }
     }
     
+    func toggleBGMPreview(_ bgm: BGMTrack) {
+        if previewingBGM == bgm {
+            audioPlayer?.stop()
+            previewingBGM = nil
+        } else {
+            guard let url = Bundle.main.url(forResource: bgm.fileName, withExtension: "mp3") else { return }
+            do {
+                let session = AVAudioSession.sharedInstance()
+                try session.setCategory(.playback, mode: .default)
+                try session.setActive(true)
+                audioPlayer = try AVAudioPlayer(contentsOf: url)
+                audioPlayer?.delegate = self
+                audioPlayer?.play()
+                previewingBGM = bgm
+            } catch {
+                print("BGM 미리듣기 실패: \(error)")
+            }
+        }
+    }
+
+    func selectBGM(_ bgm: BGMTrack) {
+        audioPlayer?.stop()
+        previewingBGM = nil
+        selectedBGM = bgm
+    }
+
     func togglePlayback() {
         if isPlaying {
             audioPlayer?.stop()
@@ -128,6 +166,7 @@ class AudioRecorderManager: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDele
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         DispatchQueue.main.async {
             self.isPlaying = false
+            self.previewingBGM = nil
         }
     }
 
@@ -148,7 +187,7 @@ class AudioRecorderManager: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDele
                 let voiceUrl = soundsUrl.appendingPathComponent(self.tempVoiceFileName)
                 let outputUrl = soundsUrl.appendingPathComponent(self.soundFileName)
 
-                try await self.mixer.mix(voiceURL: voiceUrl, outputURL: outputUrl, maxDuration: 15.0)
+                try await self.mixer.mix(voiceURL: voiceUrl, outputURL: outputUrl, bgmFileName: self.selectedBGM.fileName)
                 print("믹싱 완료: \(outputUrl.path)")
             } catch {
                 print("믹싱 실패: \(error)")

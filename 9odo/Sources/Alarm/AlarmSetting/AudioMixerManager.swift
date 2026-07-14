@@ -15,8 +15,8 @@ class AudioMixerManager {
 
     /// 목소리 + BGM을 합성해서 outputURL에 저장 (AVAssetExportSession 하드웨어 가속)
     /// BGM은 maxDuration(초)까지만, 목소리는 앞에 한 번만 오버레이
-    func mix(voiceURL: URL, outputURL: URL, maxDuration: Double = 15.0) async throws {
-        guard let bgmURL = Bundle.main.url(forResource: "bgm", withExtension: "mp3") else {
+    func mix(voiceURL: URL, outputURL: URL, bgmFileName: String, maxDuration: Double = 15.0) async throws {
+        guard let bgmURL = Bundle.main.url(forResource: bgmFileName, withExtension: "mp3") else {
             throw MixError.bgmNotFound
         }
 
