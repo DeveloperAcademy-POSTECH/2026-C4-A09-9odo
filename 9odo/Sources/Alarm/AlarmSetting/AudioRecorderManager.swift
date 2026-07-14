@@ -30,8 +30,8 @@ class AudioRecorderManager: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDele
     var selectedBGM: BGMTrack = BGMTrack.allTracks[0]
     var previewingBGM: BGMTrack? = nil
 
-    // 알람 사운드로 쓸 파일명 고정
-    let soundFileName = "mission_record.m4a"
+    // 믹싱 완료 후 임시 저장되는 파일명 (알람 예약 시 alarmID 기반으로 rename됨)
+    let soundFileName = "mission_record_temp.m4a"
     // 녹음 임시 파일명 (믹싱 전 목소리만 저장)
     private let tempVoiceFileName = "voice_temp.wav"
     // 최대 녹음 시간 (초)

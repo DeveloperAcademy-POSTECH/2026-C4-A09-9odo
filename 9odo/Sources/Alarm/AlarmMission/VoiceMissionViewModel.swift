@@ -13,13 +13,17 @@ import AlarmKit
 @Observable
 class VoiceMissionViewModel {
     var speechManager = SpeechRecognizerManager()
-    let targetMissionText: String = "나는 오늘 하루도 최선을 다할 것이다"
+    var targetMissionText: String = "나는 오늘 하루도 최선을 다할 것이다"
     var isMissionCompleted: Bool = false
     
     private var alarmID: String?
     
     init(alarmID: String? = nil) {
         self.alarmID = alarmID
+        if let id = alarmID,
+           let saved = UserDefaults.standard.string(forKey: "missionPhrase_\(id)") {
+            self.targetMissionText = saved
+        }
     }
     
     // MARK: - 버튼 액션 (녹음 시작/종료)
