@@ -25,6 +25,38 @@ struct AlarmSettingView: View {
                         .labelsHidden()
                         .frame(height: 200)
                     
+                    // BGM 선택
+                    VStack(spacing: 4) {
+                        Text("BGM 선택")
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+
+                        Picker("BGM", selection: Binding(
+                            get: { viewModel.audioManager.selectedBGM },
+                            set: { viewModel.audioManager.selectBGM($0) }
+                        )) {
+                            ForEach(BGMTrack.allTracks) { bgm in
+                                Text(bgm.name).tag(bgm)
+                            }
+                        }
+                        .pickerStyle(.wheel)
+                        .frame(height: 100)
+                        .clipped()
+                    }
+                    .disabled(viewModel.audioManager.isRecording || viewModel.audioManager.isMixing)
+
+                    Button(action: {
+                        viewModel.audioManager.toggleBGMPreview(viewModel.audioManager.selectedBGM)
+                    }) {
+                        Label(
+                            viewModel.audioManager.previewingBGM == viewModel.audioManager.selectedBGM ? "미리듣기 정지" : "미리듣기",
+                            systemImage: viewModel.audioManager.previewingBGM == viewModel.audioManager.selectedBGM ? "stop.circle.fill" : "play.circle.fill"
+                        )
+                        .font(.caption)
+                        .foregroundColor(.blue)
+                    }
+                    .disabled(viewModel.audioManager.isRecording || viewModel.audioManager.isMixing)
+
                     // 녹음 버튼
                     VStack(spacing: 10) {
                         Button(action: {
@@ -34,18 +66,49 @@ struct AlarmSettingView: View {
                                 Circle()
                                     .fill(viewModel.audioManager.isRecording ? Color.red : (viewModel.audioManager.hasRecorded ? Color.green : Color.gray.opacity(0.2)))
                                     .frame(width: 70, height: 70)
-                                
-                                Image(systemName: viewModel.audioManager.isRecording ? "stop.fill" : (viewModel.audioManager.hasRecorded ? "checkmark" : "mic.fill"))
-                                    .font(.title)
-                                    .foregroundColor(.white)
+
+                                if viewModel.audioManager.isMixing {
+                                    ProgressView()
+                                        .tint(.white)
+                                } else {
+                                    Image(systemName: viewModel.audioManager.isRecording ? "stop.fill" : (viewModel.audioManager.hasRecorded ? "checkmark" : "mic.fill"))
+                                        .font(.title)
+                                        .foregroundColor(.white)
+                                }
                             }
                         }
-                        .disabled(!viewModel.audioManager.isAuthorized)
-                        
-                        Text(viewModel.audioManager.isRecording ? "녹음 중..." : (viewModel.audioManager.hasRecorded ? "녹음 완료" : "버튼을 눌러 다짐 알람 녹음"))
+                        .disabled(!viewModel.audioManager.isAuthorized || viewModel.audioManager.isMixing || viewModel.audioManager.hasRecorded)
+
+                        Text(viewModel.audioManager.isMixing ? "BGM 합성 중..." : (viewModel.audioManager.isRecording ? "녹음 중..." : (viewModel.audioManager.hasRecorded ? "녹음 완료" : "버튼을 눌러 다짐 알람 녹음")))
                             .font(.caption)
                             .foregroundColor(.gray)
+
+                        // 녹음 완료 후: 미리듣기 + 재녹음 버튼
+                        if viewModel.audioManager.hasRecorded {
+                            HStack(spacing: 16) {
+                                Button(action: {
+                                    viewModel.audioManager.togglePlayback()
+                                }) {
+                                    Label(
+                                        viewModel.audioManager.isPlaying ? "정지" : "미리듣기",
+                                        systemImage: viewModel.audioManager.isPlaying ? "stop.circle.fill" : "play.circle.fill"
+                                    )
+                                    .font(.subheadline)
+                                    .foregroundColor(.blue)
+                                }
+
+                                Button(action: {
+                                    viewModel.audioManager.resetRecording()
+                                }) {
+                                    Label("재녹음", systemImage: "arrow.counterclockwise.circle.fill")
+                                        .font(.subheadline)
+                                        .foregroundColor(.orange)
+                                }
+                            }
+                            .transition(.opacity)
+                        }
                     }
+                    .animation(.easeInOut, value: viewModel.audioManager.hasRecorded)
                     .padding(.vertical, 10)
                     
                     Button(action: {
