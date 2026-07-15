@@ -20,7 +20,7 @@ struct MissionPhrase: Identifiable, Hashable {
     static let allPhrases: [MissionPhrase] = [
         MissionPhrase(id: 0, text: "나는 오늘 하루도 최선을 다할 것이다", isCustom: false),
         MissionPhrase(id: 1, text: "오늘도 활기차게 시작하자", isCustom: false),
-        MissionPhrase(id: 2, text: "할 수 있다, 해낼 수 있다", isCustom: false),
+        MissionPhrase(id: 2, text: "할 수 있다 해낼 수 있다", isCustom: false),
         MissionPhrase(id: 3, text: "나는 무엇이든 이루어낼 수 있다", isCustom: false),
         MissionPhrase(id: 4, text: "오늘의 나는 어제보다 더 강하다", isCustom: false),
         MissionPhrase(id: 5, text: "직접 입력", isCustom: true)
