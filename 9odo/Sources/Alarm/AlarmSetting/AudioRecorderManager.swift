@@ -62,6 +62,7 @@ class AudioRecorderManager: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDele
         }
     }
     
+    // 녹음 시작하는 함수
     private func startRecording() {
         let session = AVAudioSession.sharedInstance()
         do {
@@ -170,15 +171,17 @@ class AudioRecorderManager: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDele
         }
     }
 
+    // 녹음을 종료하고 Library/Sounds/voice_temp.wav 에 PCM(무압축) WAV로 저장
     private func stopRecording() {
         autoStopTimer?.invalidate()
         autoStopTimer = nil
-        audioRecorder?.stop()
+        audioRecorder?.stop() // 녹음 중단 → voice_temp.wav 저장
         DispatchQueue.main.async {
             self.isRecording = false
             self.isMixing = true
         }
 
+        //백그라운드에서 mixer.mixed() 호출 
         Task.detached(priority: .userInitiated) { [self] in
             do {
                 let fileManager = FileManager.default
@@ -187,6 +190,7 @@ class AudioRecorderManager: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDele
                 let voiceUrl = soundsUrl.appendingPathComponent(self.tempVoiceFileName)
                 let outputUrl = soundsUrl.appendingPathComponent(self.soundFileName)
 
+                //여기서 outputURL이 파일 저장 경로인데 mix()함수로 넘기고 mix()에서 믹싱하고 이 경로에 저장 
                 try await self.mixer.mix(voiceURL: voiceUrl, outputURL: outputUrl, bgmFileName: self.selectedBGM.fileName)
                 print("믹싱 완료: \(outputUrl.path)")
             } catch {

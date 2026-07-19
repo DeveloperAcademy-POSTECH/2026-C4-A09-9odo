@@ -71,7 +71,9 @@ class AlarmViewModel {
         }
     }
     
+    //알람 설정하는 함수
     func scheduleAlarm() async {
+        // UUID 사용해서 경로 하나로 써서 덮어지는 버그 fix
         let alarmID = UUID()
 
         // 임시 파일을 alarmID 기반 고유 파일명으로 rename

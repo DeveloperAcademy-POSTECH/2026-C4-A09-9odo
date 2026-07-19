@@ -13,15 +13,15 @@ class AudioMixerManager {
         case exportFailed
     }
 
-    /// 목소리 + BGM을 합성해서 outputURL에 저장 (AVAssetExportSession 하드웨어 가속)
-    /// BGM은 maxDuration(초)까지만, 목소리는 앞에 한 번만 오버레이
+    // Task.detached에서 백그라운드 호출되면 일로옴
     func mix(voiceURL: URL, outputURL: URL, bgmFileName: String, maxDuration: Double = 15.0) async throws {
+        // 여기서 유저가 선택한 BGM 파일 가져옴
         guard let bgmURL = Bundle.main.url(forResource: bgmFileName, withExtension: "mp3") else {
             throw MixError.bgmNotFound
         }
 
-        let bgmAsset = AVURLAsset(url: bgmURL)
-        let voiceAsset = AVURLAsset(url: voiceURL)
+        let bgmAsset = AVURLAsset(url: bgmURL) //얘가 bgm 파일이고 : 15초짜리 파일을 가져오고
+        let voiceAsset = AVURLAsset(url: voiceURL) // 얘가 목소리 파일 : 녹음한 목소리 반복해서 15초 맞춤
 
         let composition = AVMutableComposition()
         guard let bgmTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid),
@@ -29,14 +29,14 @@ class AudioMixerManager {
             throw MixError.trackLoadFailed
         }
 
-        // BGM: maxDuration 초까지만 삽입
+        // BGM : 15초
         let bgmDuration = try await bgmAsset.load(.duration)
         let limitedBGMDuration = CMTimeMinimum(bgmDuration, CMTime(seconds: maxDuration, preferredTimescale: 600))
         let bgmSources = try await bgmAsset.loadTracks(withMediaType: .audio)
         guard let bgmSource = bgmSources.first else { throw MixError.trackLoadFailed }
         try bgmTrack.insertTimeRange(CMTimeRange(start: .zero, duration: limitedBGMDuration), of: bgmSource, at: .zero)
 
-        // Voice: BGM 끝날 때까지 반복 삽입
+        // Voice: 반복해서 15초 맞춤
         let voiceDuration = try await voiceAsset.load(.duration)
         let voiceSources = try await voiceAsset.loadTracks(withMediaType: .audio)
         guard let voiceSource = voiceSources.first else { throw MixError.trackLoadFailed }
@@ -49,17 +49,13 @@ class AudioMixerManager {
             currentTime = CMTimeAdd(currentTime, voiceDuration)
         }
 
-        // 기존 파일 삭제 후 export
         try? FileManager.default.removeItem(at: outputURL)
 
+        // AVAssetExportSession을 하면 하드웨어 가속을 사용함. 원래 믹싱이 오래걸렸는데 개빨라짐
         guard let exporter = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetAppleM4A) else {
             throw MixError.exportFailed
         }
-        exporter.outputURL = outputURL
-        exporter.outputFileType = .m4a
 
-        await exporter.export()
-
-        if let error = exporter.error { throw error }
+        try await exporter.export(to: outputURL, as: .m4a)
     }
 }
