@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 @main
 struct _odoApp: App {
@@ -13,5 +14,6 @@ struct _odoApp: App {
         WindowGroup {
             AlarmSettingView()
         }
+        .modelContainer(for: TodoItem.self)
     }
 }
