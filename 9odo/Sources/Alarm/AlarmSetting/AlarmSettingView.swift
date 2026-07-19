@@ -5,7 +5,6 @@
 //  Created by 김나영 on 7/12/26.
 //
 
-
 import SwiftUI
 import AlarmKit
 internal import Combine
@@ -59,6 +58,30 @@ struct AlarmConfigTab: View {
                         .datePickerStyle(.wheel)
                         .labelsHidden()
                         .frame(height: 200)
+
+                    // 요일 선택 (단일)
+                    VStack(spacing: 8) {
+                        Text("요일 선택")
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+
+                        HStack(spacing: 8) {
+                            ForEach(AlarmWeekday.allCases) { weekday in
+                                let isSelected = viewModel.selectedWeekday == weekday
+                                Button(action: {
+                                    viewModel.selectedWeekday = weekday
+                                }) {
+                                    Text(weekday.label)
+                                        .font(.caption)
+                                        .fontWeight(.semibold)
+                                        .frame(width: 36, height: 36)
+                                        .background(isSelected ? Color.blue : Color.gray.opacity(0.15))
+                                        .foregroundColor(isSelected ? .white : .gray)
+                                        .clipShape(Circle())
+                                }
+                            }
+                        }
+                    }
 
                     // 미션 문구 선택
                     VStack(spacing: 4) {
@@ -201,7 +224,7 @@ struct AlarmListTab: View {
     var body: some View {
         NavigationStack {
             Group {
-                if viewModel.scheduledAlarms.isEmpty {
+                if viewModel.scheduledGroups.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "alarm")
                             .font(.system(size: 48))
@@ -212,28 +235,26 @@ struct AlarmListTab: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     List {
-                        ForEach(viewModel.scheduledAlarms, id: \.id) { alarm in
+                        ForEach(viewModel.scheduledGroups) { group in
                             HStack {
-                                VStack(alignment: .leading) {
+                                VStack(alignment: .leading, spacing: 4) {
                                     Text("기상 알람")
                                         .font(.subheadline)
 
-                                    if case .relative(let relativeSchedule) = alarm.schedule {
-                                        Text(String(format: "%02d:%02d", relativeSchedule.time.hour, relativeSchedule.time.minute))
-                                            .font(.title2)
-                                            .fontWeight(.bold)
-                                            .foregroundColor(.blue)
-                                    } else {
-                                        Text("시간 정보 없음")
-                                            .font(.title2)
-                                            .foregroundColor(.gray)
-                                    }
+                                    Text(String(format: "%02d:%02d", group.hour, group.minute))
+                                        .font(.title2)
+                                        .fontWeight(.bold)
+                                        .foregroundColor(.blue)
+
+                                    Text(group.sortedWeekdays.map { $0.label }.joined(separator: " "))
+                                        .font(.caption)
+                                        .foregroundColor(.gray)
                                 }
 
                                 Spacer()
 
                                 Button(action: {
-                                    viewModel.deleteAlarm(id: alarm.id)
+                                    viewModel.deleteAlarmGroup(groupID: group.groupID)
                                 }) {
                                     Image(systemName: "trash.fill")
                                         .foregroundColor(.red)
