@@ -77,30 +77,6 @@ struct AlarmConfigTab: View {
                         .labelsHidden()
                     }
 
-                    // 요일 선택 (단일)
-                    VStack(spacing: 8) {
-                        Text("요일 선택")
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-
-                        HStack(spacing: 8) {
-                            ForEach(AlarmWeekday.allCases) { weekday in
-                                let isSelected = viewModel.selectedWeekday == weekday
-                                Button(action: {
-                                    viewModel.selectedWeekday = weekday
-                                }) {
-                                    Text(weekday.label)
-                                        .font(.caption)
-                                        .fontWeight(.semibold)
-                                        .frame(width: 36, height: 36)
-                                        .background(isSelected ? Color.blue : Color.gray.opacity(0.15))
-                                        .foregroundColor(isSelected ? .white : .gray)
-                                        .clipShape(Circle())
-                                }
-                            }
-                        }
-                    }
-
                     // 미션 문구 선택
                     VStack(spacing: 4) {
                         Text("미션 문구 선택")
@@ -242,7 +218,7 @@ struct AlarmListTab: View {
     var body: some View {
         NavigationStack {
             Group {
-                if viewModel.scheduledGroups.isEmpty {
+                if viewModel.scheduledAlarms.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "alarm")
                             .font(.system(size: 48))
@@ -253,22 +229,11 @@ struct AlarmListTab: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     List {
-                        ForEach(viewModel.scheduledGroups) { group in
+                        ForEach(viewModel.scheduledAlarms, id: \.id) { alarm in
                             HStack {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("기상 알람")
                                         .font(.subheadline)
-
-<<<<<<< Updated upstream
-                                    Text(String(format: "%02d:%02d", group.hour, group.minute))
-                                        .font(.title2)
-                                        .fontWeight(.bold)
-                                        .foregroundColor(.blue)
-
-                                    Text(group.sortedWeekdays.map { $0.label }.joined(separator: " "))
-                                        .font(.caption)
-                                        .foregroundColor(.gray)
-=======
 //                                    if case .relative(let relativeSchedule) = alarm.schedule {
 //                                        Text(String(format: "%02d:%02d", relativeSchedule.time.hour, relativeSchedule.time.minute))
                                     if case .fixed(let targetDate) = alarm.schedule {
@@ -281,13 +246,12 @@ struct AlarmListTab: View {
                                             .font(.title2)
                                             .foregroundColor(.gray)
                                     }
->>>>>>> Stashed changes
                                 }
 
                                 Spacer()
 
                                 Button(action: {
-                                    viewModel.deleteAlarmGroup(groupID: group.groupID)
+                                    viewModel.deleteAlarm(id: alarm.id)
                                 }) {
                                     Image(systemName: "trash.fill")
                                         .foregroundColor(.red)
