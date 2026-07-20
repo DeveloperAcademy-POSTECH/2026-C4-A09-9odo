@@ -11,9 +11,14 @@ struct TodoView: View {
     @State private var viewModel: TodoViewModel?
     @State private var newTodoTitle = ""
     @State private var isAddingTodo = false
+    @State private var selectedDay = 8
     @State private var priorityTodoID: UUID?
     @State private var isPriorityDropTargeted = false
     @FocusState private var isTodoInputFocused: Bool
+
+    init(selectedDay: Int = 8) {
+        self._selectedDay = State(initialValue: selectedDay)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -25,18 +30,20 @@ struct TodoView: View {
             weekDateStrip
                 .padding(.top, 6)
 
-            priorityDropArea
-                .padding(.top, 16)
+            if isTodaySelected {
+                priorityDropArea
+                    .padding(.top, 16)
+            }
 
             todoSectionHeader
-                .padding(.top, 24)
+                .padding(.top, isTodaySelected ? 24 : 32)
 
             if isAddingTodo {
                 addTodoInput
                     .padding(.top, 28)
-            } else if incompleteTodoCount == 0 {
+            } else if todoCount == 0 {
                 emptyTodoMessage
-                    .padding(.top, 181)
+                    .padding(.top, isTodaySelected ? 181 : 190)
             } else {
                 todoList
                     .padding(.top, 12)
@@ -50,12 +57,29 @@ struct TodoView: View {
         .onAppear {
             if viewModel == nil {
                 viewModel = TodoViewModel(modelContext: modelContext)
+                viewModel?.selectedDate = dateForSelectedDay(selectedDay)
             }
         }
     }
 
     private var incompleteTodoCount: Int {
         viewModel?.incompleteTodos.count ?? 0
+    }
+
+    private var completedTodoCount: Int {
+        viewModel?.completedTodos.count ?? 0
+    }
+
+    private var todoCount: Int {
+        incompleteTodoCount + completedTodoCount
+    }
+
+    private var isTodaySelected: Bool {
+        selectedDay == 8
+    }
+
+    private var isFutureDateSelected: Bool {
+        selectedDay > 8
     }
 
     private var priorityDropAreaTitle: String {
@@ -130,35 +154,47 @@ struct TodoView: View {
 
     private var weekDateStrip: some View {
         HStack(spacing: 0) {
-            dateCell(day: "6", weekday: "월", isSelected: false, isSunday: false)
-            dateCell(day: "7", weekday: "화", isSelected: false, isSunday: false)
-            dateCell(day: "8", weekday: "수", isSelected: true, isSunday: false)
-            dateCell(day: "9", weekday: "목", isSelected: false, isSunday: false)
-            dateCell(day: "10", weekday: "금", isSelected: false, isSunday: false)
-            dateCell(day: "12", weekday: "토", isSelected: false, isSunday: false)
-            dateCell(day: "13", weekday: "일", isSelected: false, isSunday: true)
+            dateCell(day: 6, weekday: "월", isSunday: false)
+            dateCell(day: 7, weekday: "화", isSunday: false)
+            dateCell(day: 8, weekday: "수", isSunday: false)
+            dateCell(day: 9, weekday: "목", isSunday: false)
+            dateCell(day: 10, weekday: "금", isSunday: false)
+            dateCell(day: 12, weekday: "토", isSunday: false)
+            dateCell(day: 13, weekday: "일", isSunday: true)
         }
         .frame(height: 96)
     }
 
-    private func dateCell(day: String, weekday: String, isSelected: Bool, isSunday: Bool) -> some View {
-        VStack(spacing: 10) {
-            Text(day)
-                .font(.system(size: 28, weight: .bold))
-                .foregroundStyle(dateNumberColor(isSelected: isSelected, isSunday: isSunday))
-                .frame(height: 34)
+    private func dateCell(day: Int, weekday: String, isSunday: Bool) -> some View {
+        let isSelected = selectedDay == day
 
-            Text(weekday)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(dateNumberColor(isSelected: isSelected, isSunday: isSunday))
-                .frame(height: 22)
+        return Button {
+            selectedDay = day
+            viewModel?.selectedDate = dateForSelectedDay(day)
+            priorityTodoID = nil
+            isAddingTodo = false
+            isTodoInputFocused = false
+        } label: {
+            VStack(spacing: 10) {
+                Text("\(day)")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundStyle(dateNumberColor(isSelected: isSelected, isSunday: isSunday))
+                    .frame(height: 34)
+
+                Text(weekday)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(dateNumberColor(isSelected: isSelected, isSunday: isSunday))
+                    .frame(height: 22)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 96)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(isSelected ? TodoViewColor.selectedDateBackground : TodoViewColor.background)
+            )
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 96)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(isSelected ? TodoViewColor.selectedDateBackground : TodoViewColor.background)
-        )
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(day)일 \(weekday)요일")
     }
 
     private var priorityDropArea: some View {
@@ -234,6 +270,10 @@ struct TodoView: View {
             ForEach(viewModel?.incompleteTodos ?? []) { todo in
                 todoRow(todo)
             }
+
+            ForEach(viewModel?.completedTodos ?? []) { todo in
+                completedTodoRow(todo)
+            }
         }
     }
 
@@ -263,6 +303,36 @@ struct TodoView: View {
                     .fill(TodoViewColor.separator)
                     .frame(height: 1)
             }
+            .swipeActions(edge: .trailing) {
+                deleteButton(for: todo)
+            }
+    }
+
+    private func completedTodoRow(_ todo: TodoItem) -> some View {
+        Text(todo.title)
+            .font(.system(size: 16, weight: .regular))
+            .tracking(-0.31)
+            .foregroundStyle(TodoViewColor.completedText)
+            .strikethrough()
+            .lineSpacing(5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 12)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(TodoViewColor.separator)
+                    .frame(height: 1)
+            }
+            .swipeActions(edge: .trailing) {
+                deleteButton(for: todo)
+            }
+    }
+
+    private func deleteButton(for todo: TodoItem) -> some View {
+        Button(role: .destructive) {
+            deleteTodo(todo)
+        } label: {
+            Label("삭제", systemImage: "trash")
+        }
     }
 
     private var addTodoInput: some View {
@@ -281,7 +351,7 @@ struct TodoView: View {
     }
 
     private var emptyTodoMessage: some View {
-        Text("오늘의 할 일을 추가해 보세요.")
+        Text(isFutureDateSelected ? "할 일을 미리 추가해 보세요." : "오늘의 할 일을 추가해 보세요.")
             .font(.system(size: 17, weight: .semibold))
             .tracking(-0.43)
             .foregroundStyle(TodoViewColor.placeholderText)
@@ -301,7 +371,7 @@ struct TodoView: View {
         let title = newTodoTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }
 
-        viewModel?.addTodo(title: title, date: viewModel?.selectedDate ?? Date())
+        viewModel?.addTodo(title: title, date: dateForSelectedDay(selectedDay))
         newTodoTitle = ""
         isAddingTodo = false
         isTodoInputFocused = false
@@ -309,6 +379,7 @@ struct TodoView: View {
 
     private func handlePriorityDrop(_ todoIDs: [String]) -> Bool {
         guard
+            isTodaySelected,
             let todoIDString = todoIDs.first,
             let todoID = UUID(uuidString: todoIDString),
             viewModel?.incompleteTodos.contains(where: { $0.id == todoID }) == true
@@ -320,13 +391,27 @@ struct TodoView: View {
         return true
     }
 
-    private func dateNumberColor(isSelected: Bool, isSunday: Bool) -> Color {
-        if isSelected {
-            return TodoViewColor.primaryText
+    private func deleteTodo(_ todo: TodoItem) {
+        if priorityTodoID == todo.id {
+            priorityTodoID = nil
         }
 
+        viewModel?.deleteTodo(todo: todo)
+    }
+
+    private func dateForSelectedDay(_ day: Int) -> Date {
+        Calendar.current.date(
+            from: DateComponents(year: 2026, month: 7, day: day)
+        ) ?? Date()
+    }
+
+    private func dateNumberColor(isSelected: Bool, isSunday: Bool) -> Color {
         if isSunday {
             return TodoViewColor.sunday
+        }
+
+        if isSelected {
+            return TodoViewColor.primaryText
         }
 
         return TodoViewColor.lightText
@@ -340,23 +425,33 @@ private enum TodoViewColor {
     static let placeholderText = Color(red: 0.72, green: 0.72, blue: 0.72)
     static let actionBlue = Color(red: 0.047, green: 0.443, blue: 1.0)
     static let separator = Color(red: 0.91, green: 0.91, blue: 0.91)
+    static let completedText = Color.gray
     static let sunday = Color(red: 1.0, green: 0.42, blue: 0.45)
     static let selectedDateBackground = Color(red: 0.949, green: 0.965, blue: 0.984)
     static let background = Color.white
 }
 
-#Preview {
+#Preview("Today Todos") {
     let container = try! ModelContainer(
         for: TodoItem.self,
         configurations: ModelConfiguration(isStoredInMemoryOnly: true)
     )
 
     let context = ModelContext(container)
-    context.insert(TodoItem(title: "난 내일 밥을 먹을 것이야.", date: Date(), order: 0))
-    context.insert(TodoItem(title: "난 내일 밥을 먹을 것이야.", date: Date(), order: 1))
-    context.insert(TodoItem(title: "난 내일 밥을 먹을 것이야.", date: Date(), order: 2))
+    let date = Calendar.current.date(from: DateComponents(year: 2026, month: 7, day: 8)) ?? Date()
+    context.insert(TodoItem(title: "난 내일 밥을 먹을 것이야.", date: date, order: 0))
+    context.insert(TodoItem(title: "난 내일 밥을 먹을 것이야.", date: date, order: 1))
+
+    let completedTodo = TodoItem(title: "난 내일 밥을 먹을 것이야.", date: date, order: 2)
+    completedTodo.isCompleted = true
+    context.insert(completedTodo)
     try? context.save()
 
     return TodoView()
         .modelContainer(container)
+}
+
+#Preview("Future Empty") {
+    TodoView(selectedDay: 9)
+        .modelContainer(for: TodoItem.self, inMemory: true)
 }
