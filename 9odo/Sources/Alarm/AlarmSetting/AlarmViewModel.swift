@@ -147,8 +147,21 @@ class AlarmViewModel {
         let fileManager = FileManager.default
         let soundsURL = fileManager.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("Sounds")
         let tempURL = soundsURL.appendingPathComponent(audioManager.soundFileName)
+<<<<<<< Updated upstream
         let soundFileName = "mission_record_\(groupID.uuidString).m4a"
         let soundURL = soundsURL.appendingPathComponent(soundFileName)
+=======
+        let uniqueSoundName = "mission_record_\(alarmID.uuidString).m4a"
+        let uniqueURL = soundsURL.appendingPathComponent(uniqueSoundName)
+        
+        // Calendar를 이용해 동적인 특정 날짜 조립
+        var components = Calendar.current.dateComponents([.month, .day, .hour, .minute], from: wakeUpTime)
+        
+        // 현재 연도를 동적으로 가져와서 할당
+        components.year = Calendar.current.component(.year, from: Date())
+        
+        guard let targetDate = Calendar.current.date(from: components) else { return }
+>>>>>>> Stashed changes
 
         do {
             try fileManager.moveItem(at: tempURL, to: soundURL)
@@ -168,12 +181,22 @@ class AlarmViewModel {
             tintColor: .blue
         )
 
+<<<<<<< Updated upstream
         // 선택된 요일 하나에 대해 .fixed 알람 예약
         let alarmID = UUID()
         let fireDate = selectedWeekday.nextOccurrenceDate(hour: hour, minute: minute)
 
         let configuration = AlarmManager.AlarmConfiguration<MissionMetadata>(
             schedule: .fixed(fireDate),
+=======
+//        let time = Alarm.Schedule.Relative.Time(
+//            hour: Calendar.current.component(.hour, from: wakeUpTime),
+//            minute: Calendar.current.component(.minute, from: wakeUpTime)
+//        )
+
+        let configuration = AlarmManager.AlarmConfiguration<MissionMetadata>(
+            schedule: .fixed(targetDate),
+>>>>>>> Stashed changes
             attributes: attributes,
             secondaryIntent: OpenMissionIntent(alarmID: alarmID.uuidString),
             sound: .named(soundFileName)

@@ -54,10 +54,28 @@ struct AlarmConfigTab: View {
                 VStack(spacing: 20) {
 
                     // 시간 선택
-                    DatePicker("기상 시간", selection: Binding(get: { viewModel.wakeUpTime }, set: { viewModel.wakeUpTime = $0 }), displayedComponents: .hourAndMinute)
-                        .datePickerStyle(.wheel)
+//                    DatePicker("기상 시간", selection: Binding(get: { viewModel.wakeUpTime }, set: { viewModel.wakeUpTime = $0 }), displayedComponents: .hourAndMinute)
+//                        .datePickerStyle(.wheel)
+//                        .labelsHidden()
+//                        .frame(height: 200)
+                    
+                    VStack(spacing: 4) {
+                        Text("날짜 및 시간")
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+                        
+                        DatePicker(
+                            "날짜 및 시간 선택",
+                            selection: Binding(
+                                get: { viewModel.wakeUpTime },
+                                set: { viewModel.wakeUpTime = $0 }
+                            ),
+                            in: Date()..., // 현재 시간 이전(과거)은 선택할 수 없도록
+                            displayedComponents: [.date, .hourAndMinute] // 날짜와 시간을 모두 표시
+                        )
+                        .datePickerStyle(.compact)
                         .labelsHidden()
-                        .frame(height: 200)
+                    }
 
                     // 요일 선택 (단일)
                     VStack(spacing: 8) {
@@ -241,6 +259,7 @@ struct AlarmListTab: View {
                                     Text("기상 알람")
                                         .font(.subheadline)
 
+<<<<<<< Updated upstream
                                     Text(String(format: "%02d:%02d", group.hour, group.minute))
                                         .font(.title2)
                                         .fontWeight(.bold)
@@ -249,6 +268,20 @@ struct AlarmListTab: View {
                                     Text(group.sortedWeekdays.map { $0.label }.joined(separator: " "))
                                         .font(.caption)
                                         .foregroundColor(.gray)
+=======
+//                                    if case .relative(let relativeSchedule) = alarm.schedule {
+//                                        Text(String(format: "%02d:%02d", relativeSchedule.time.hour, relativeSchedule.time.minute))
+                                    if case .fixed(let targetDate) = alarm.schedule {
+                                        Text(targetDate.formatted(date: .abbreviated, time: .shortened))
+                                            .font(.title2)
+                                            .fontWeight(.bold)
+                                            .foregroundColor(.blue)
+                                    } else {
+                                        Text("시간 정보 없음")
+                                            .font(.title2)
+                                            .foregroundColor(.gray)
+                                    }
+>>>>>>> Stashed changes
                                 }
 
                                 Spacer()
