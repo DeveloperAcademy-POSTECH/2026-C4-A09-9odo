@@ -13,6 +13,7 @@ class TodoViewModel {
     private let calendar = Calendar.current
     var todos: [TodoItem] = []
     var selectedDate: Date
+    private(set) var priorityTodoID: UUID?
     var newTodoTitle: String = ""
     var isAddingTodo: Bool = false
     var selectedDay: Int {
@@ -43,10 +44,10 @@ class TodoViewModel {
         }
 
         selectedDate = calendar.startOfDay(for: newDate)
+        priorityTodoID = nil
         isAddingTodo = false
         newTodoTitle = ""
     }
-
 
     // MARK: - 날짜별 투두 필터링
     var todosForSelectedDate: [TodoItem] {
@@ -62,7 +63,28 @@ class TodoViewModel {
     var incompleteTodos: [TodoItem] {
         todosForSelectedDate.filter { !$0.isCompleted }
     }
+    var priorityTodo: TodoItem? {
+        guard let priorityTodoID else {
+            return nil
+        }
 
+        return incompleteTodos.first {
+            $0.id == priorityTodoID
+        }
+    }
+    func selectPriorityTodo(from todoIDs: [String]) -> Bool {
+        guard
+            selectedDay == 8,
+            let todoIDString = todoIDs.first,
+            let todoID = UUID(uuidString: todoIDString),
+            incompleteTodos.contains(where: { $0.id == todoID })
+        else {
+            return false
+        }
+
+        priorityTodoID = todoID
+        return true
+    }
     // MARK: - CRUD
 
     /// SwiftData에서 전체 투두 목록을 불러와 todos에 저장
@@ -89,12 +111,23 @@ class TodoViewModel {
 
     /// 투두 항목을 삭제
     func deleteTodo(todo: TodoItem) {
+        if priorityTodoID == todo.id {
+            priorityTodoID = nil
+        }
+
         modelContext.delete(todo)
         save()
     }
 
     /// 투두를 완료 처리하고 녹음 파일명을 연결 (알람 해제 시 호출)
-    func complete(todo: TodoItem, recordingFileName: String? = nil) {
+    func complete(
+        todo: TodoItem,
+        recordingFileName: String? = nil
+    ) {
+        if priorityTodoID == todo.id {
+            priorityTodoID = nil
+        }
+
         todo.isCompleted = true
         todo.recordingFileName = recordingFileName
         save()

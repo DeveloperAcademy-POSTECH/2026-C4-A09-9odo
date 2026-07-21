@@ -9,7 +9,6 @@ import SwiftData
 struct TodoView: View {
     @Bindable var viewModel: TodoViewModel
 
-    @State private var priorityTodoID: UUID?
     @State private var isPriorityDropTargeted = false
     @FocusState private var isTodoInputFocused: Bool
 
@@ -71,18 +70,12 @@ struct TodoView: View {
     }
 
     private var priorityDropAreaTitle: String {
-        guard
-            let priorityTodoID,
-            let todo = viewModel.incompleteTodos.first(where: { $0.id == priorityTodoID })
-        else {
-            return "먼저 시작할 일을 드래그해 주세요."
-        }
-
-        return todo.title
+        viewModel.priorityTodo?.title
+            ?? "먼저 시작할 일을 드래그해 주세요."
     }
 
     private var hasPriorityTodo: Bool {
-        priorityTodoID != nil
+        viewModel.priorityTodo != nil
     }
 
     private var header: some View {
@@ -161,7 +154,6 @@ struct TodoView: View {
         let isSelected = viewModel.selectedDay == day
         return Button {
             viewModel.selectDay(day)
-            priorityTodoID = nil
             isTodoInputFocused = false
         } label: {
             VStack(spacing: 10) {
@@ -213,7 +205,7 @@ struct TodoView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 109)
             .dropDestination(for: String.self) { todoIDs, _ in
-                handlePriorityDrop(todoIDs)
+                viewModel.selectPriorityTodo(from: todoIDs)
             } isTargeted: { isTargeted in
                 isPriorityDropTargeted = isTargeted
             }
@@ -353,20 +345,6 @@ struct TodoView: View {
         viewModel.newTodoTitle = ""
         viewModel.isAddingTodo = false
         isTodoInputFocused = false
-    }
-
-    private func handlePriorityDrop(_ todoIDs: [String]) -> Bool {
-        guard
-            isTodaySelected,
-            let todoIDString = todoIDs.first,
-            let todoID = UUID(uuidString: todoIDString),
-            viewModel.incompleteTodos.contains(where: { $0.id == todoID }) == true
-        else {
-            return false
-        }
-
-        priorityTodoID = todoID
-        return true
     }
 
     private func dateNumberColor(isSelected: Bool, isSunday: Bool) -> Color {
