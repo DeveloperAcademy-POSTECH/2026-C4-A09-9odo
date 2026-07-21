@@ -24,8 +24,13 @@ struct TodoView: View {
             MonthHeaderComponent()
 //                .padding(.top, 2)
 
-            weekDateStrip
-                .padding(.top, 6)
+            WeekDateStripComponent(
+                selectedDay: viewModel.selectedDay
+            ) { day in
+                viewModel.selectDay(day)
+                isTodoInputFocused = false
+            }
+            .padding(.top, 6)
 
             if viewModel.isTodaySelected {
                 priorityDropArea
@@ -89,51 +94,6 @@ struct TodoView: View {
 //        }
 //        .frame(height: 44)
 //    }
-
-    private var weekDateStrip: some View {
-        HStack(spacing: 0) {
-            dateCell(day: 6, weekday: "월", isSunday: false)
-            dateCell(day: 7, weekday: "화", isSunday: false)
-            dateCell(day: 8, weekday: "수", isSunday: false)
-            dateCell(day: 9, weekday: "목", isSunday: false)
-            dateCell(day: 10, weekday: "금", isSunday: false)
-            dateCell(day: 12, weekday: "토", isSunday: false)
-            dateCell(day: 13, weekday: "일", isSunday: true)
-        }
-        .frame(height: 96)
-    }
-
-    private func dateCell(
-        day: Int,
-        weekday: String,
-        isSunday: Bool
-    ) -> some View {
-        let isSelected = viewModel.selectedDay == day
-        return Button {
-            viewModel.selectDay(day)
-            isTodoInputFocused = false
-        } label: {
-            VStack(spacing: 10) {
-                Text("\(day)")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(dateNumberColor(isSelected: isSelected, isSunday: isSunday))
-                    .frame(height: 34)
-
-                Text(weekday)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(dateNumberColor(isSelected: isSelected, isSunday: isSunday))
-                    .frame(height: 22)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 96)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(isSelected ? TodoViewColor.selectedDateBackground : TodoViewColor.background)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(day)일 \(weekday)요일")
-    }
 
     private var priorityDropArea: some View {
         Text(priorityDropAreaTitle)
@@ -298,18 +258,6 @@ struct TodoView: View {
         }
 
         isTodoInputFocused = false
-    }
-
-    private func dateNumberColor(isSelected: Bool, isSunday: Bool) -> Color {
-        if isSunday {
-            return TodoViewColor.sunday
-        }
-
-        if isSelected {
-            return TodoViewColor.primaryText
-        }
-
-        return TodoViewColor.lightText
     }
 }
 
