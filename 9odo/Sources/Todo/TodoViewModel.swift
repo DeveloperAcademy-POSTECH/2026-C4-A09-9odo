@@ -52,7 +52,12 @@ class TodoViewModel {
     // MARK: - 날짜별 투두 필터링
     var todosForSelectedDate: [TodoItem] {
         todos
-            .filter { Calendar.current.isDate($0.date, inSameDayAs: selectedDate) }
+            .filter {
+                Calendar.current.isDate(
+                    $0.date,
+                    inSameDayAs: selectedDate
+                )
+            }
             .sorted { $0.order < $1.order }
     }
 
@@ -63,6 +68,15 @@ class TodoViewModel {
     var incompleteTodos: [TodoItem] {
         todosForSelectedDate.filter { !$0.isCompleted }
     }
+
+    var incompleteTodoCount: Int {
+        incompleteTodos.count
+    }
+
+    var todoCount: Int {
+        todosForSelectedDate.count
+    }
+
     var priorityTodo: TodoItem? {
         guard let priorityTodoID else {
             return nil
@@ -72,6 +86,7 @@ class TodoViewModel {
             $0.id == priorityTodoID
         }
     }
+
     func selectPriorityTodo(from todoIDs: [String]) -> Bool {
         guard
             selectedDay == 8,

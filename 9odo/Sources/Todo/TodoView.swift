@@ -34,7 +34,7 @@ struct TodoView: View {
             if viewModel.isAddingTodo {
                 addTodoInput
                     .padding(.top, 28)
-            } else if todoCount == 0 {
+            } else if viewModel.todoCount == 0 {
                 emptyTodoMessage
                     .padding(.top, isTodaySelected ? 181 : 190)
             } else {
@@ -47,18 +47,6 @@ struct TodoView: View {
         .padding(.horizontal, 16)
         .padding(.top, 40)
         .background(TodoViewColor.background)
-    }
-
-    private var incompleteTodoCount: Int {
-        viewModel.incompleteTodos.count
-    }
-
-    private var completedTodoCount: Int {
-        viewModel.completedTodos.count
-    }
-
-    private var todoCount: Int {
-        incompleteTodoCount + completedTodoCount
     }
 
     private var isTodaySelected: Bool {
@@ -220,7 +208,7 @@ struct TodoView: View {
                     .lineLimit(1)
                     .frame(height: 25, alignment: .center)
 
-                Text("\(incompleteTodoCount)")
+                Text("\(viewModel.incompleteTodoCount)")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(TodoViewColor.actionBlue)
                     .lineLimit(1)
