@@ -11,6 +11,7 @@ import Observation
 class TodoViewModel {
     private let modelContext: ModelContext
     private let calendar = Calendar.current
+    private let today: Date
     var todos: [TodoItem] = []
     var selectedDate: Date
     private(set) var priorityTodoID: UUID?
@@ -20,13 +21,28 @@ class TodoViewModel {
         calendar.component(.day, from: selectedDate)
     }
 
+    var isTodaySelected: Bool {
+        calendar.isDate(
+            selectedDate,
+            inSameDayAs: today
+        )
+    }
+
+    var isFutureDateSelected: Bool {
+        selectedDate > today
+    }
+
     init(
         modelContext: ModelContext,
-        initialDate: Date
+        initialDate: Date,
+        today: Date = .now
     ) {
         self.modelContext = modelContext
         self.selectedDate = Calendar.current.startOfDay(
             for: initialDate
+        )
+        self.today = Calendar.current.startOfDay(
+            for: today
         )
 
         fetchTodos()
@@ -89,7 +105,7 @@ class TodoViewModel {
 
     func selectPriorityTodo(from todoIDs: [String]) -> Bool {
         guard
-            selectedDay == 8,
+            isTodaySelected,
             let todoIDString = todoIDs.first,
             let todoID = UUID(uuidString: todoIDString),
             incompleteTodos.contains(where: { $0.id == todoID })

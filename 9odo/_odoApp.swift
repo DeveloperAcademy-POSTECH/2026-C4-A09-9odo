@@ -40,7 +40,8 @@ struct _odoApp: App {
         _todoViewModel = State(
             initialValue: TodoViewModel(
                 modelContext: container.mainContext,
-                initialDate: initialDate
+                initialDate: initialDate,
+                today: initialDate
             )
         )
     }

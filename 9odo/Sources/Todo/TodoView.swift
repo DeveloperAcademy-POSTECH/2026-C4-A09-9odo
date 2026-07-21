@@ -23,20 +23,20 @@ struct TodoView: View {
             weekDateStrip
                 .padding(.top, 6)
 
-            if isTodaySelected {
+            if viewModel.isTodaySelected {
                 priorityDropArea
                     .padding(.top, 16)
             }
 
             todoSectionHeader
-                .padding(.top, isTodaySelected ? 24 : 32)
+                .padding(.top, viewModel.isTodaySelected ? 24 : 32)
 
             if viewModel.isAddingTodo {
                 addTodoInput
                     .padding(.top, 28)
             } else if viewModel.todoCount == 0 {
                 emptyTodoMessage
-                    .padding(.top, isTodaySelected ? 181 : 190)
+                    .padding(.top, viewModel.isTodaySelected ? 181 : 190)
             } else {
                 todoList
                     .padding(.top, 12)
@@ -47,14 +47,6 @@ struct TodoView: View {
         .padding(.horizontal, 16)
         .padding(.top, 40)
         .background(TodoViewColor.background)
-    }
-
-    private var isTodaySelected: Bool {
-        viewModel.selectedDay == 8
-    }
-
-    private var isFutureDateSelected: Bool {
-        viewModel.selectedDay > 8
     }
 
     private var priorityDropAreaTitle: String {
@@ -306,7 +298,7 @@ struct TodoView: View {
     }
 
     private var emptyTodoMessage: some View {
-        Text(isFutureDateSelected ? "할 일을 미리 추가해 보세요." : "오늘의 할 일을 추가해 보세요.")
+        Text(viewModel.isFutureDateSelected ? "할 일을 미리 추가해 보세요." : "오늘의 할 일을 추가해 보세요.")
             .font(.system(size: 17, weight: .semibold))
             .tracking(-0.43)
             .foregroundStyle(TodoViewColor.placeholderText)
