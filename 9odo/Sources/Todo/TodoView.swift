@@ -308,22 +308,18 @@ struct TodoView: View {
     }
 
     private func startAddingTodo() {
-        viewModel.isAddingTodo = true
+        viewModel.startAddingTodo()
+
         DispatchQueue.main.async {
             isTodoInputFocused = true
         }
     }
 
     private func addTodo() {
-        let title = viewModel.newTodoTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return }
+        guard viewModel.submitNewTodo() else {
+            return
+        }
 
-        viewModel.addTodo(
-            title: title,
-            date: viewModel.selectedDate
-        )
-        viewModel.newTodoTitle = ""
-        viewModel.isAddingTodo = false
         isTodoInputFocused = false
     }
 

@@ -65,6 +65,30 @@ class TodoViewModel {
         newTodoTitle = ""
     }
 
+    func startAddingTodo() {
+        isAddingTodo = true
+    }
+
+    @discardableResult
+    func submitNewTodo() -> Bool {
+        let title = newTodoTitle
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !title.isEmpty else {
+            return false
+        }
+
+        addTodo(
+            title: title,
+            date: selectedDate
+        )
+
+        newTodoTitle = ""
+        isAddingTodo = false
+
+        return true
+    }
+
     // MARK: - 날짜별 투두 필터링
     var todosForSelectedDate: [TodoItem] {
         todos
