@@ -336,27 +336,71 @@ struct TodoView: View {
     }
 }
 
-//#Preview("Today Todos") {
-//    let container = try! ModelContainer(
-//        for: TodoItem.self,
-//        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-//    )
-//
-//    let context = ModelContext(container)
-//    let date = Calendar.current.date(from: DateComponents(year: 2026, month: 7, day: 8)) ?? Date()
-//    context.insert(TodoItem(title: "난 내일 밥을 먹을 것이야.", date: date, order: 0))
-//    context.insert(TodoItem(title: "난 내일 밥을 먹을 것이야.", date: date, order: 1))
-//
-//    let completedTodo = TodoItem(title: "난 내일 밥을 먹을 것이야.", date: date, order: 2)
-//    completedTodo.isCompleted = true
-//    context.insert(completedTodo)
-//    try? context.save()
-//
-//    return TodoView()
-//        .modelContainer(container)
-//}
-//
-//#Preview("Future Empty") {
-//    TodoView(selectedDay: 9)
-//        .modelContainer(for: TodoItem.self, inMemory: true)
-//}
+#Preview("Today Todos") {
+    let container = try! ModelContainer(
+        for: TodoItem.self,
+        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+    )
+
+    let context = ModelContext(container)
+    let date = Calendar.current.date(
+        from: DateComponents(year: 2026, month: 7, day: 8)
+    ) ?? .now
+
+    context.insert(
+        TodoItem(
+            title: "난 내일 밥을 먹을 것이야.",
+            date: date,
+            order: 0
+        )
+    )
+    context.insert(
+        TodoItem(
+            title: "난 내일 밥을 먹을 것이야.",
+            date: date,
+            order: 1
+        )
+    )
+
+    let completedTodo = TodoItem(
+        title: "난 내일 밥을 먹을 것이야.",
+        date: date,
+        order: 2
+    )
+    completedTodo.isCompleted = true
+    context.insert(completedTodo)
+    try? context.save()
+
+    let viewModel = TodoViewModel(
+        modelContext: context,
+        initialDate: date,
+        today: date
+    )
+
+    return TodoView(viewModel: viewModel)
+        .modelContainer(container)
+}
+
+#Preview("Future Empty") {
+    let container = try! ModelContainer(
+        for: TodoItem.self,
+        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+    )
+
+    let context = ModelContext(container)
+    let today = Calendar.current.date(
+        from: DateComponents(year: 2026, month: 7, day: 8)
+    ) ?? .now
+    let futureDate = Calendar.current.date(
+        from: DateComponents(year: 2026, month: 7, day: 9)
+    ) ?? .now
+
+    let viewModel = TodoViewModel(
+        modelContext: context,
+        initialDate: futureDate,
+        today: today
+    )
+
+    return TodoView(viewModel: viewModel)
+        .modelContainer(container)
+}
