@@ -9,7 +9,6 @@ import SwiftData
 struct TodoView: View {
     @Bindable var viewModel: TodoViewModel
 
-    @State private var isPriorityDropTargeted = false
     @FocusState private var isTodoInputFocused: Bool
 
     var body: some View {
@@ -31,8 +30,12 @@ struct TodoView: View {
             .padding(.top, 6)
 
             if viewModel.isTodaySelected {
-                priorityDropArea
-                    .padding(.top, 16)
+                PriorityTodoDropAreaComponent(
+                    priorityTodoTitle: viewModel.priorityTodo?.title
+                ) { todoIDs in
+                    viewModel.selectPriorityTodo(from: todoIDs)
+                }
+                .padding(.top, 16)
             }
 
             todoSectionHeader
@@ -54,48 +57,6 @@ struct TodoView: View {
         .padding(.horizontal, 16)
         .padding(.top, 40)
         .background(TodoViewColor.background)
-    }
-
-    private var priorityDropAreaTitle: String {
-        viewModel.priorityTodo?.title
-            ?? "먼저 시작할 일을 드래그해 주세요."
-    }
-
-    private var hasPriorityTodo: Bool {
-        viewModel.priorityTodo != nil
-    }
-
-    private var priorityDropArea: some View {
-        Text(priorityDropAreaTitle)
-            .font(.system(size: 17, weight: .semibold))
-            .tracking(-0.43)
-            .foregroundStyle(hasPriorityTodo ? TodoViewColor.primaryText : TodoViewColor.placeholderText)
-            .lineLimit(2)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.horizontal, 16)
-            .background(
-                RoundedRectangle(cornerRadius: 18)
-                    .fill(TodoViewColor.actionBlue.opacity(isPriorityDropTargeted ? 0.08 : 0.02))
-                    .shadow(color: TodoViewColor.actionBlue.opacity(0.25), radius: 16, x: 0, y: 0)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 18)
-                    .stroke(TodoViewColor.actionBlue, lineWidth: isPriorityDropTargeted ? 4 : 3)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 18)
-                    .stroke(TodoViewColor.actionBlue.opacity(0.25), lineWidth: 16)
-                    .blur(radius: 8)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 109)
-            .dropDestination(for: String.self) { todoIDs, _ in
-                viewModel.selectPriorityTodo(from: todoIDs)
-            } isTargeted: { isTargeted in
-                isPriorityDropTargeted = isTargeted
-            }
     }
 
     private var todoSectionHeader: some View {
