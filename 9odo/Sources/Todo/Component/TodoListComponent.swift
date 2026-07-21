@@ -12,14 +12,17 @@ struct TodoListComponent: View {
     let completedTodos: [TodoItem]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(incompleteTodos) { todo in
-                TodoRowComponent(todo: todo)
-            }
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(incompleteTodos) { todo in
+                    TodoRowComponent(todo: todo)
+                }
 
-            ForEach(completedTodos) { todo in
-                TodoRowComponent(todo: todo)
+                ForEach(completedTodos) { todo in
+                    TodoRowComponent(todo: todo)
+                }
             }
+            .frame(maxWidth: .infinity)
         }
     }
 }

@@ -65,7 +65,9 @@ struct TodoView: View {
                 .padding(.top, 12)
             }
 
-            Spacer()
+            if viewModel.isAddingTodo || viewModel.todoCount == 0 {
+                Spacer()
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 40)
