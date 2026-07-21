@@ -9,15 +9,44 @@ import Observation
 
 @Observable
 class TodoViewModel {
-    private var modelContext: ModelContext
-
+    private let modelContext: ModelContext
+    private let calendar = Calendar.current
     var todos: [TodoItem] = []
-    var selectedDate: Date = Calendar.current.startOfDay(for: Date())
+    var selectedDate: Date
+    var newTodoTitle: String = ""
+    var isAddingTodo: Bool = false
+    var selectedDay: Int {
+        calendar.component(.day, from: selectedDate)
+    }
 
-    init(modelContext: ModelContext) {
+    init(
+        modelContext: ModelContext,
+        initialDate: Date
+    ) {
         self.modelContext = modelContext
+        self.selectedDate = Calendar.current.startOfDay(
+            for: initialDate
+        )
+
         fetchTodos()
     }
+
+    func selectDay(_ day: Int) {
+        var components = calendar.dateComponents(
+            [.year, .month],
+            from: selectedDate
+        )
+        components.day = day
+
+        guard let newDate = calendar.date(from: components) else {
+            return
+        }
+
+        selectedDate = calendar.startOfDay(for: newDate)
+        isAddingTodo = false
+        newTodoTitle = ""
+    }
+
 
     // MARK: - 날짜별 투두 필터링
     var todosForSelectedDate: [TodoItem] {
