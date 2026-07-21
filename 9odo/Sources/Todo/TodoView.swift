@@ -53,8 +53,10 @@ struct TodoView: View {
                 )
                 .padding(.top, 28)
             } else if viewModel.todoCount == 0 {
-                emptyTodoMessage
-                    .padding(.top, viewModel.isTodaySelected ? 181 : 190)
+                EmptyTodoMessageComponent(
+                    isFutureDateSelected: viewModel.isFutureDateSelected
+                )
+                .padding(.top, viewModel.isTodaySelected ? 181 : 190)
             } else {
                 TodoListComponent(
                     incompleteTodos: viewModel.incompleteTodos,
@@ -68,16 +70,6 @@ struct TodoView: View {
         .padding(.horizontal, 16)
         .padding(.top, 40)
         .background(TodoViewColor.background)
-    }
-
-    private var emptyTodoMessage: some View {
-        Text(viewModel.isFutureDateSelected ? "할 일을 미리 추가해 보세요." : "오늘의 할 일을 추가해 보세요.")
-            .font(.system(size: 17, weight: .semibold))
-            .tracking(-0.43)
-            .foregroundStyle(TodoViewColor.placeholderText)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity)
-            .frame(height: 22, alignment: .center)
     }
 
     private func startAddingTodo() {
