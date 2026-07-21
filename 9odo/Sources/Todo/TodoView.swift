@@ -52,8 +52,11 @@ struct TodoView: View {
                 emptyTodoMessage
                     .padding(.top, viewModel.isTodaySelected ? 181 : 190)
             } else {
-                todoList
-                    .padding(.top, 12)
+                TodoListComponent(
+                    incompleteTodos: viewModel.incompleteTodos,
+                    completedTodos: viewModel.completedTodos
+                )
+                .padding(.top, 12)
             }
 
             Spacer()
@@ -61,62 +64,6 @@ struct TodoView: View {
         .padding(.horizontal, 16)
         .padding(.top, 40)
         .background(TodoViewColor.background)
-    }
-
-    private var todoList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(viewModel.incompleteTodos) { todo in
-                todoRow(todo)
-            }
-
-            ForEach(viewModel.completedTodos) { todo in
-                completedTodoRow(todo)
-            }
-        }
-    }
-
-    private func todoRow(_ todo: TodoItem) -> some View {
-        Text(todo.title)
-            .font(.system(size: 16, weight: .regular))
-            .tracking(-0.31)
-            .foregroundStyle(TodoViewColor.primaryText)
-            .lineSpacing(5)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-            .draggable(todo.id.uuidString) {
-                Text(todo.title)
-                    .font(.system(size: 16, weight: .regular))
-                    .tracking(-0.31)
-                    .foregroundStyle(TodoViewColor.primaryText)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(TodoViewColor.background)
-                    )
-            }
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(TodoViewColor.separator)
-                    .frame(height: 1)
-            }
-    }
-
-    private func completedTodoRow(_ todo: TodoItem) -> some View {
-        Text(todo.title)
-            .font(.system(size: 16, weight: .regular))
-            .tracking(-0.31)
-            .foregroundStyle(TodoViewColor.completedText)
-            .strikethrough()
-            .lineSpacing(5)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 12)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(TodoViewColor.separator)
-                    .frame(height: 1)
-            }
     }
 
     private var addTodoInput: some View {
