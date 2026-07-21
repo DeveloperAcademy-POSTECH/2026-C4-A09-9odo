@@ -46,8 +46,12 @@ struct TodoView: View {
             .padding(.top, viewModel.isTodaySelected ? 24 : 32)
 
             if viewModel.isAddingTodo {
-                addTodoInput
-                    .padding(.top, 28)
+                TodoInputComponent(
+                    title: $viewModel.newTodoTitle,
+                    focus: $isTodoInputFocused,
+                    onSubmit: addTodo
+                )
+                .padding(.top, 28)
             } else if viewModel.todoCount == 0 {
                 emptyTodoMessage
                     .padding(.top, viewModel.isTodaySelected ? 181 : 190)
@@ -64,21 +68,6 @@ struct TodoView: View {
         .padding(.horizontal, 16)
         .padding(.top, 40)
         .background(TodoViewColor.background)
-    }
-
-    private var addTodoInput: some View {
-        TextField("", text: $viewModel.newTodoTitle)
-            .font(.system(size: 22, weight: .regular))
-            .foregroundStyle(TodoViewColor.primaryText)
-            .submitLabel(.done)
-            .focused($isTodoInputFocused)
-            .onSubmit(addTodo)
-            .padding(.bottom, 12)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                    .fill(TodoViewColor.actionBlue)
-                    .frame(height: 3)
-            }
     }
 
     private var emptyTodoMessage: some View {
