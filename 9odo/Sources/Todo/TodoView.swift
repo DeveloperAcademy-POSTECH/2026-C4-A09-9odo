@@ -14,7 +14,11 @@ struct TodoView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
+            TodoHeaderComponent(
+                weekday: "Wed",
+                year: 2026,
+                month: 7
+            )
 
 //            monthHeader
             MonthHeaderComponent()
@@ -56,33 +60,6 @@ struct TodoView: View {
 
     private var hasPriorityTodo: Bool {
         viewModel.priorityTodo != nil
-    }
-
-    private var header: some View {
-        HStack(alignment: .top) {
-            Text("Wed")
-                .font(.system(size: 56, weight: .bold))
-                .tracking(0.4)
-                .foregroundStyle(TodoViewColor.primaryText)
-                .lineLimit(1)
-                .frame(height: 67, alignment: .center)
-
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: 0) {
-                Text("2026")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(TodoViewColor.secondaryText)
-                    .lineLimit(1)
-                    .frame(height: 28, alignment: .center)
-
-                Text("7월")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(TodoViewColor.lightText)
-                    .lineLimit(1)
-                    .frame(height: 28, alignment: .center)
-            }
-        }
     }
 
 //    private var monthHeader: some View {
