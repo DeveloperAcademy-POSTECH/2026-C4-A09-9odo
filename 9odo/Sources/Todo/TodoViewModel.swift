@@ -21,6 +21,13 @@ class TodoViewModel {
         calendar.component(.day, from: selectedDate)
     }
 
+    var selectedWeekOfMonth: Int {
+        TodoWeekCalculator.weekOfMonth(
+            containing: selectedDate,
+            calendar: calendar
+        )
+    }
+
     var isTodaySelected: Bool {
         calendar.isDate(
             selectedDate,

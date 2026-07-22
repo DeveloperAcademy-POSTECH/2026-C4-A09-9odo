@@ -23,25 +23,10 @@ struct WeekDateStripComponent: View {
     ]
 
     private var weekDates: [Date] {
-        (0..<7).compactMap { offset in
-            calendar.date(
-                byAdding: .day,
-                value: offset,
-                to: startOfWeek
-            )
-        }
-    }
-
-    private var startOfWeek: Date {
-        let startOfDay = calendar.startOfDay(for: selectedDate)
-        let weekday = calendar.component(.weekday, from: startOfDay)
-        let daysFromMonday = (weekday + 5) % 7
-
-        return calendar.date(
-            byAdding: .day,
-            value: -daysFromMonday,
-            to: startOfDay
-        ) ?? startOfDay
+        TodoWeekCalculator.weekDates(
+            containing: selectedDate,
+            calendar: calendar
+        )
     }
 
     var body: some View {
