@@ -9,20 +9,95 @@ import Observation
 
 @Observable
 class TodoViewModel {
-    private var modelContext: ModelContext
-
+    private let modelContext: ModelContext
+    private let calendar = Calendar.current
+    private let today: Date
     var todos: [TodoItem] = []
-    var selectedDate: Date = Calendar.current.startOfDay(for: Date())
+    var selectedDate: Date
+    private(set) var priorityTodoID: UUID?
+    var newTodoTitle: String = ""
+    var isAddingTodo: Bool = false
+    var selectedDay: Int {
+        calendar.component(.day, from: selectedDate)
+    }
 
-    init(modelContext: ModelContext) {
+    var isTodaySelected: Bool {
+        calendar.isDate(
+            selectedDate,
+            inSameDayAs: today
+        )
+    }
+
+    var isFutureDateSelected: Bool {
+        selectedDate > today
+    }
+
+    init(
+        modelContext: ModelContext,
+        initialDate: Date,
+        today: Date = .now
+    ) {
         self.modelContext = modelContext
+        self.selectedDate = Calendar.current.startOfDay(
+            for: initialDate
+        )
+        self.today = Calendar.current.startOfDay(
+            for: today
+        )
+
         fetchTodos()
+    }
+
+    func selectDay(_ day: Int) {
+        var components = calendar.dateComponents(
+            [.year, .month],
+            from: selectedDate
+        )
+        components.day = day
+
+        guard let newDate = calendar.date(from: components) else {
+            return
+        }
+
+        selectedDate = calendar.startOfDay(for: newDate)
+        priorityTodoID = nil
+        isAddingTodo = false
+        newTodoTitle = ""
+    }
+
+    func startAddingTodo() {
+        isAddingTodo = true
+    }
+
+    @discardableResult
+    func submitNewTodo() -> Bool {
+        let title = newTodoTitle
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !title.isEmpty else {
+            return false
+        }
+
+        addTodo(
+            title: title,
+            date: selectedDate
+        )
+
+        newTodoTitle = ""
+        isAddingTodo = false
+
+        return true
     }
 
     // MARK: - 날짜별 투두 필터링
     var todosForSelectedDate: [TodoItem] {
         todos
-            .filter { Calendar.current.isDate($0.date, inSameDayAs: selectedDate) }
+            .filter {
+                Calendar.current.isDate(
+                    $0.date,
+                    inSameDayAs: selectedDate
+                )
+            }
             .sorted { $0.order < $1.order }
     }
 
@@ -34,6 +109,37 @@ class TodoViewModel {
         todosForSelectedDate.filter { !$0.isCompleted }
     }
 
+    var incompleteTodoCount: Int {
+        incompleteTodos.count
+    }
+
+    var todoCount: Int {
+        todosForSelectedDate.count
+    }
+
+    var priorityTodo: TodoItem? {
+        guard let priorityTodoID else {
+            return nil
+        }
+
+        return incompleteTodos.first {
+            $0.id == priorityTodoID
+        }
+    }
+
+    func selectPriorityTodo(from todoIDs: [String]) -> Bool {
+        guard
+            isTodaySelected,
+            let todoIDString = todoIDs.first,
+            let todoID = UUID(uuidString: todoIDString),
+            incompleteTodos.contains(where: { $0.id == todoID })
+        else {
+            return false
+        }
+
+        priorityTodoID = todoID
+        return true
+    }
     // MARK: - CRUD
 
     /// SwiftData에서 전체 투두 목록을 불러와 todos에 저장
@@ -60,12 +166,23 @@ class TodoViewModel {
 
     /// 투두 항목을 삭제
     func deleteTodo(todo: TodoItem) {
+        if priorityTodoID == todo.id {
+            priorityTodoID = nil
+        }
+
         modelContext.delete(todo)
         save()
     }
 
     /// 투두를 완료 처리하고 녹음 파일명을 연결 (알람 해제 시 호출)
-    func complete(todo: TodoItem, recordingFileName: String? = nil) {
+    func complete(
+        todo: TodoItem,
+        recordingFileName: String? = nil
+    ) {
+        if priorityTodoID == todo.id {
+            priorityTodoID = nil
+        }
+
         todo.isCompleted = true
         todo.recordingFileName = recordingFileName
         save()
