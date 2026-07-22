@@ -59,7 +59,11 @@ class TodoViewModel {
             return
         }
 
-        selectedDate = calendar.startOfDay(for: newDate)
+        selectDate(newDate)
+    }
+
+    func selectDate(_ date: Date) {
+        selectedDate = calendar.startOfDay(for: date)
         priorityTodoID = nil
         isAddingTodo = false
         newTodoTitle = ""

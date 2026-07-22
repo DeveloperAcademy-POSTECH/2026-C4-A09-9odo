@@ -20,9 +20,9 @@ struct TodoView: View {
             MonthHeaderComponent()
 
             WeekDateStripComponent(
-                selectedDay: viewModel.selectedDay
-            ) { day in
-                viewModel.selectDay(day)
+                selectedDate: viewModel.selectedDate
+            ) { date in
+                viewModel.selectDate(date)
                 isTodoInputFocused = false
             }
             .padding(.top, 6)
