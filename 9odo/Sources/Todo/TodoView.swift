@@ -17,7 +17,9 @@ struct TodoView: View {
                 date: viewModel.selectedDate
             )
 
-            MonthHeaderComponent()
+            MonthHeaderComponent(
+                weekOfMonth: viewModel.selectedWeekOfMonth
+            )
 
             WeekDateStripComponent(
                 selectedDate: viewModel.selectedDate
