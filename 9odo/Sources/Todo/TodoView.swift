@@ -14,17 +14,17 @@ struct TodoView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             TodoHeaderComponent(
-                weekday: "Wed",
-                year: 2026,
-                month: 7
+                date: viewModel.selectedDate
             )
 
-            MonthHeaderComponent()
+            MonthHeaderComponent(
+                weekOfMonth: viewModel.selectedWeekOfMonth
+            )
 
             WeekDateStripComponent(
-                selectedDay: viewModel.selectedDay
-            ) { day in
-                viewModel.selectDay(day)
+                selectedDate: viewModel.selectedDate
+            ) { date in
+                viewModel.selectDate(date)
                 isTodoInputFocused = false
             }
             .padding(.top, 6)

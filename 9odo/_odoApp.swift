@@ -27,21 +27,15 @@ struct _odoApp: App {
 
         self.modelContainer = container
 
-        // 2. 처음 선택할 날짜 생성
-        let initialDate = Calendar.current.date(
-            from: DateComponents(
-                year: 2026,
-                month: 7,
-                day: 8
-            )
-        ) ?? .now
+        // 2. 처음 선택할 날짜를 오늘 날짜로 설정
+        let today = Date()
 
         // 3. 날짜와 ModelContext를 전달하면서 ViewModel 생성
         _todoViewModel = State(
             initialValue: TodoViewModel(
                 modelContext: container.mainContext,
-                initialDate: initialDate,
-                today: initialDate
+                initialDate: today,
+                today: today
             )
         )
     }

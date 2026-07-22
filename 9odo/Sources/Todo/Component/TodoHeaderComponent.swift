@@ -8,9 +8,31 @@
 import SwiftUI
 
 struct TodoHeaderComponent: View {
-    let weekday: String
-    let year: Int
-    let month: Int
+    let date: Date
+
+    private let calendar = Calendar.current
+    private static let weekdaySymbols = [
+        "Sun",
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat"
+    ]
+
+    private var weekday: String {
+        let weekdayIndex = calendar.component(.weekday, from: date) - 1
+        return Self.weekdaySymbols[weekdayIndex]
+    }
+
+    private var year: Int {
+        calendar.component(.year, from: date)
+    }
+
+    private var month: Int {
+        calendar.component(.month, from: date)
+    }
 
     var body: some View {
         HStack(alignment: .top) {
@@ -24,7 +46,7 @@ struct TodoHeaderComponent: View {
             Spacer()
 
             VStack(alignment: .trailing, spacing: 0) {
-                Text("\(year)")
+                Text(verbatim: "\(year)")
                     .font(.system(size: 28, weight: .bold))
                     .foregroundStyle(TodoViewColor.secondaryText)
                     .lineLimit(1)
@@ -42,9 +64,7 @@ struct TodoHeaderComponent: View {
 
 #Preview {
     TodoHeaderComponent(
-        weekday: "Wed",
-        year: 2026,
-        month: 7
+        date: .now
     )
     .padding()
 }

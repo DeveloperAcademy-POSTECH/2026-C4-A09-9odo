@@ -21,6 +21,13 @@ class TodoViewModel {
         calendar.component(.day, from: selectedDate)
     }
 
+    var selectedWeekOfMonth: Int {
+        TodoWeekCalculator.weekOfMonth(
+            containing: selectedDate,
+            calendar: calendar
+        )
+    }
+
     var isTodaySelected: Bool {
         calendar.isDate(
             selectedDate,
@@ -59,7 +66,11 @@ class TodoViewModel {
             return
         }
 
-        selectedDate = calendar.startOfDay(for: newDate)
+        selectDate(newDate)
+    }
+
+    func selectDate(_ date: Date) {
+        selectedDate = calendar.startOfDay(for: date)
         priorityTodoID = nil
         isAddingTodo = false
         newTodoTitle = ""

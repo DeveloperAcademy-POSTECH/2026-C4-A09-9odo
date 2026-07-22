@@ -8,9 +8,11 @@
 import SwiftUI
 
 struct MonthHeaderComponent: View {
+    let weekOfMonth: Int
+
     var body: some View {
         HStack(alignment: .center) {
-            Text("2주차")
+            Text(verbatim: "\(weekOfMonth)주차")
                 .font(.system(size: 17, weight: .bold))
                 .tracking(-0.43)
                 .foregroundStyle(TodoViewColor.primaryText)
@@ -38,5 +40,5 @@ struct MonthHeaderComponent: View {
 }
 
 #Preview {
-    MonthHeaderComponent()
+    MonthHeaderComponent(weekOfMonth: 2)
 }
