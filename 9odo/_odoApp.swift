@@ -12,7 +12,7 @@ import SwiftData
 struct _odoApp: App {
     var body: some Scene {
         WindowGroup {
-            AlarmSettingView()
+            TodoListContainerView()
         }
         .modelContainer(for: TodoItem.self)
     }

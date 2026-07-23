@@ -38,6 +38,9 @@ class VoiceMissionViewModel {
         }
     }
 
+    // VoiceMissionView에서도 동일하게 호출 가능하도록 alias
+    func toggle() { toggleRecording() }
+
     // MARK: - 정답 판별 로직
     func checkMissionSuccess(recognizedText: String) {
         let formattedTarget = targetMissionText.replacingOccurrences(of: " ", with: "")
@@ -53,39 +56,13 @@ class VoiceMissionViewModel {
         speechManager.stopTranscribing()
 
         if let idString = alarmID, let uuid = UUID(uuidString: idString) {
-            // AlarmKit 취소
+            // AlarmKit 알람만 취소 — 그룹 레코드는 reschedule/포기 흐름에서 처리
             try? AlarmManager.shared.cancel(id: uuid)
-
-            // 그룹에서 제거
-            if let (group, _) = AlarmGroupStore.findEntry(alarmID: uuid) {
-                removeEntryFromGroup(alarmID: uuid, group: group)
-            }
-
             print("미션 성공! 알람 종료됨")
         }
 
         DispatchQueue.main.async {
             self.isMissionCompleted = true
-        }
-    }
-
-    // MARK: - 그룹에서 완료된 알람 제거
-    private func removeEntryFromGroup(alarmID: UUID, group: AlarmGroupRecord) {
-        let remaining = group.entries.filter { $0.alarmID != alarmID }
-
-        if remaining.isEmpty {
-            AlarmGroupStore.removeGroup(groupID: group.groupID)
-        } else {
-            let updated = AlarmGroupRecord(
-                groupID: group.groupID,
-                entries: remaining,
-                hour: group.hour,
-                minute: group.minute,
-                isRepeat: group.isRepeat,
-                missionPhrase: group.missionPhrase,
-                soundFileName: group.soundFileName
-            )
-            AlarmGroupStore.updateGroup(updated)
         }
     }
 }
