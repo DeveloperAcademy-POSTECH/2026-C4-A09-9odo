@@ -424,7 +424,7 @@ struct WeekCalendarView: View {
                         .foregroundColor(.primary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(.regularMaterial, in: Capsule())
+                        .glassEffect(in: Capsule())
                 }
 
                 // 이전 버튼 (liquid glass)
@@ -433,7 +433,7 @@ struct WeekCalendarView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.primary)
                         .frame(width: 30, height: 30)
-                        .background(.regularMaterial, in: Circle())
+                        .glassEffect(in: Circle())
                 }
 
                 // 다음 버튼 (liquid glass)
@@ -442,7 +442,7 @@ struct WeekCalendarView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundColor(.primary)
                         .frame(width: 30, height: 30)
-                        .background(.regularMaterial, in: Circle())
+                        .glassEffect(in: Circle())
                 }
             }
 
@@ -451,7 +451,8 @@ struct WeekCalendarView: View {
                 MonthGridView(
                     displayMonth: $displayMonth,
                     selectedDate: $selectedDate,
-                    completedDates: completedDates
+                    completedDates: completedDates,
+                    onDropTodo: onDropTodo
                 )
                 .transition(.opacity.combined(with: .move(edge: .top)))
             } else {
@@ -544,6 +545,18 @@ struct WeekCalendarView: View {
             }
             .buttonStyle(.plain)
         }
+        .gesture(
+            DragGesture(minimumDistance: 40, coordinateSpace: .local)
+                .onEnded { value in
+                    let horizontal = value.translation.width
+                    let vertical = abs(value.translation.height)
+                    // 가로 스와이프가 세로보다 클 때만 처리
+                    guard abs(horizontal) > vertical else { return }
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        movePeriod(horizontal < 0 ? 1 : -1)
+                    }
+                }
+        )
         .onChange(of: selectedDate) { _, newDate in
             let weekEnd = cal.date(byAdding: .day, value: 6, to: weekStart)!
             if newDate < weekStart || newDate > weekEnd {
@@ -607,7 +620,9 @@ struct MonthGridView: View {
     @Binding var displayMonth: Date
     @Binding var selectedDate: Date
     var completedDates: Set<Date>
+    var onDropTodo: ((UUID, Date) -> Void)? = nil
 
+    @State private var targetedDate: Date? = nil
     private let cal = Calendar.current
     private let dayLabels = ["일", "월", "화", "수", "목", "금", "토"]
 
@@ -632,6 +647,8 @@ struct MonthGridView: View {
                         let isCurrentMonth = cal.isDate(date, equalTo: displayMonth, toGranularity: .month)
                         let dayNumber = cal.component(.day, from: date)
                         let hasCompleted = completedDates.contains(cal.startOfDay(for: date))
+                        let isPast = date < cal.startOfDay(for: Date()) && !isToday
+                        let isTargeted = targetedDate.map { cal.isDate($0, inSameDayAs: date) } ?? false
 
                         Button(action: { selectedDate = date }) {
                             VStack(spacing: 2) {
@@ -642,7 +659,10 @@ struct MonthGridView: View {
 
                                 ZStack {
                                     Circle()
-                                        .fill(isSelected ? Color.brand : Color.clear)
+                                        .fill(
+                                            isTargeted ? Color.brand.opacity(0.2) :
+                                            (isSelected ? Color.brand : Color.clear)
+                                        )
                                         .frame(width: 34, height: 34)
 
                                     if isToday && !isSelected {
@@ -663,6 +683,16 @@ struct MonthGridView: View {
                             }
                         }
                         .buttonStyle(.plain)
+                        .dropDestination(for: String.self) { items, _ in
+                            guard !isPast,
+                                  let idString = items.first,
+                                  let uuid = UUID(uuidString: idString)
+                            else { return false }
+                            onDropTodo?(uuid, date)
+                            return true
+                        } isTargeted: { targeting in
+                            targetedDate = targeting ? date : nil
+                        }
                     } else {
                         Color.clear
                             .frame(height: 42)
@@ -710,9 +740,31 @@ struct ActiveTaskCard: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !isCollapsed {
-                VStack(alignment: .leading, spacing: 14) {
-                    // 미션 타이틀
+            VStack(alignment: .leading, spacing: 14) {
+                if isCollapsed {
+                    // 접힌 상태: 제목 + 알람 뱃지를 한 줄에
+                    HStack(spacing: 10) {
+                        Image(systemName: "megaphone.fill")
+                            .font(.title3)
+                            .foregroundColor(.white)
+                        Text(todo.title)
+                            .font(.title3)
+                            .fontWeight(.bold)
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                        Spacer()
+                        if let fireDate = alarmFireDate {
+                            Label(formattedAlarmTime(fireDate), systemImage: "alarm")
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .foregroundColor(Color.brand)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(.regularMaterial, in: Capsule())
+                        }
+                    }
+                } else {
+                    // 펼쳐진 상태: 기존 VStack 레이아웃
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "megaphone.fill")
                             .font(.title3)
@@ -732,7 +784,6 @@ struct ActiveTaskCard: View {
                         }
                     }
 
-                    // 알람 시간 뱃지
                     if let fireDate = alarmFireDate {
                         HStack {
                             Spacer()
@@ -746,7 +797,6 @@ struct ActiveTaskCard: View {
                         }
                     }
 
-                    // 버튼 2개
                     HStack(spacing: 10) {
                         Button(action: onComplete) {
                             Label("할 일 완료", systemImage: "checkmark")
@@ -767,10 +817,10 @@ struct ActiveTaskCard: View {
                                 .background(Color.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
                         }
                     }
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
-                .padding(16)
-                .transition(.opacity.combined(with: .move(edge: .top)))
             }
+            .padding(16)
 
             // 접기/펼치기
             Button(action: {
@@ -780,7 +830,7 @@ struct ActiveTaskCard: View {
                     .font(.caption.weight(.semibold))
                     .foregroundColor(.white.opacity(0.7))
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, isCollapsed ? 14 : 6)
+                    .padding(.vertical, 6)
             }
             .buttonStyle(.plain)
         }
