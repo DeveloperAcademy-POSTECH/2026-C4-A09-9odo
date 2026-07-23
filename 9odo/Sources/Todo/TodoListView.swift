@@ -37,6 +37,8 @@ struct TodoListView: View {
     @State private var pendingNextTodo: TodoItem? = nil
     @State private var excludedTodoIDFromPicker: UUID? = nil
     @State private var showReschedule = false
+    @State private var switchingFromGroupID: UUID? = nil
+    @State private var showAllDoneMessage = false
     @FocusState private var isFocused: Bool
     @State private var isDragTargeted = false
 
@@ -84,21 +86,20 @@ struct TodoListView: View {
                                 todo: activeTodo,
                                 alarmFireDate: todoVM.alarmFireDate,
                                 sttSummary: todoVM.activeSttSummary,
+                                canSwitch: todoVM.incompleteTodos.count > 1,
                                 onComplete: {
                                     todoVM.completeActiveTask(alarmVM: alarmVM)
-                                    if !todoVM.incompleteTodos.isEmpty {
+                                    if todoVM.incompleteTodos.isEmpty {
+                                        showAllDoneMessage = true
+                                    } else {
                                         showNextTodoPicker = true
                                     }
                                 },
                                 onSwitch: {
                                     excludedTodoIDFromPicker = todoVM.activeTodoID
-                                    if let groupID = todoVM.activeGroupID {
-                                        alarmVM.deleteAlarmGroup(groupID: groupID)
-                                    }
-                                    todoVM.clearActiveTask()
-                                    if !todoVM.incompleteTodos.isEmpty {
-                                        showNextTodoPicker = true
-                                    }
+                                    switchingFromGroupID = todoVM.activeGroupID
+                                    // 알람은 아직 삭제하지 않음 — 새 알람 설정 성공 시에만 삭제
+                                    showNextTodoPicker = true
                                 }
                             )
                             .padding(.horizontal, 16)
@@ -275,6 +276,12 @@ struct TodoListView: View {
                     alarmVM: alarmVM,
                     selectedTodo: todo,
                     onAlarmSet: { fireDate, groupID in
+                        // 교체인 경우 — 이제 새 알람이 확정됐으므로 이전 알람 삭제
+                        if let oldGroupID = switchingFromGroupID {
+                            alarmVM.deleteAlarmGroup(groupID: oldGroupID)
+                            todoVM.clearActiveTask()
+                            switchingFromGroupID = nil
+                        }
                         todoVM.setActiveTask(
                             todoID: todo.id,
                             fireDate: fireDate,
@@ -291,6 +298,10 @@ struct TodoListView: View {
                     selectedTodoForAlarm = pending
                     pendingNextTodo = nil
                 }
+            } else {
+                // 선택 없이 닫힘 — 교체 중이었다면 상태 원상복구
+                switchingFromGroupID = nil
+                excludedTodoIDFromPicker = nil
             }
         }) {
             NextTodoPickerView(
@@ -300,6 +311,11 @@ struct TodoListView: View {
                 excludedTodoIDFromPicker = nil
                 showNextTodoPicker = false
             }
+        }
+        .alert("오늘 하루도 고생하셨어요! 🎉", isPresented: $showAllDoneMessage) {
+            Button("확인") {}
+        } message: {
+            Text("오늘의 모든 할 일을 완료했어요.")
         }
         .onAppear {
             Task { await alarmVM.requestAuthorization() }
@@ -723,6 +739,7 @@ struct ActiveTaskCard: View {
     let todo: TodoItem
     let alarmFireDate: Date?
     var sttSummary: String = ""
+    var canSwitch: Bool = true
     let onComplete: () -> Void
     let onSwitch: () -> Void
 
@@ -811,11 +828,12 @@ struct ActiveTaskCard: View {
                             Label("할 일 교체", systemImage: "arrow.2.squarepath")
                                 .font(.subheadline)
                                 .fontWeight(.semibold)
-                                .foregroundColor(.white.opacity(0.85))
+                                .foregroundColor(.white.opacity(canSwitch ? 0.85 : 0.4))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(Color.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
+                                .background(Color.white.opacity(canSwitch ? 0.18 : 0.08), in: RoundedRectangle(cornerRadius: 12))
                         }
+                        .disabled(!canSwitch)
                     }
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
