@@ -39,6 +39,9 @@ struct TodoListView: View {
     @State private var showReschedule = false
     @State private var switchingFromGroupID: UUID? = nil
     @State private var showAllDoneMessage = false
+    @State private var showingCompleted = false
+    @State private var editingTodo: TodoItem? = nil
+    @State private var editingText: String = ""
     @FocusState private var isFocused: Bool
     @State private var isDragTargeted = false
 
@@ -130,26 +133,36 @@ struct TodoListView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 4)
 
-                // 할 일 / 완료 카운트 + 추가 버튼 (같은 행)
+                // 할 일 / 완료 탭 + 추가 버튼 (같은 행)
                 HStack(alignment: .center) {
                     HStack(spacing: 16) {
-                        HStack(spacing: 4) {
-                            Text("할 일")
-                                .font(.subheadline)
-                                .fontWeight(.bold)
-                            Text("\(todoVM.incompleteTodos.count)")
-                                .font(.subheadline)
-                                .fontWeight(.bold)
-                                .foregroundColor(.brand)
+                        Button(action: { withAnimation(.easeInOut(duration: 0.2)) { showingCompleted = false } }) {
+                            HStack(spacing: 4) {
+                                Text("할 일")
+                                    .font(.subheadline)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(showingCompleted ? .secondary : .primary)
+                                Text("\(todoVM.incompleteTodos.count)")
+                                    .font(.subheadline)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(showingCompleted ? .secondary : .brand)
+                            }
                         }
-                        HStack(spacing: 4) {
-                            Text("완료")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                            Text("\(todoVM.completedTodos.count)")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
+                        .buttonStyle(.plain)
+
+                        Button(action: { withAnimation(.easeInOut(duration: 0.2)) { showingCompleted = true } }) {
+                            HStack(spacing: 4) {
+                                Text("완료")
+                                    .font(.subheadline)
+                                    .fontWeight(showingCompleted ? .bold : .regular)
+                                    .foregroundColor(showingCompleted ? .primary : .secondary)
+                                Text("\(todoVM.completedTodos.count)")
+                                    .font(.subheadline)
+                                    .fontWeight(showingCompleted ? .bold : .regular)
+                                    .foregroundColor(showingCompleted ? .primary : .secondary)
+                            }
                         }
+                        .buttonStyle(.plain)
                     }
                     Spacer()
                     // + 버튼 — 통계 행 오른쪽 인라인
@@ -201,17 +214,26 @@ struct TodoListView: View {
                         Text("해야 할 일")
                             .font(.subheadline)
                             .fontWeight(.semibold)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(showingCompleted ? .secondary : .primary)
                             .listRowBackground(Color(.systemGroupedBackground))
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 20, leading: 20, bottom: 2, trailing: 20))
 
                         ForEach(todoVM.incompleteTodos) { todo in
-                            TodoRow(todo: todo)
+                            TodoRow(todo: todo, dimmed: showingCompleted)
                                 .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 14))
                                 .listRowBackground(Color(.systemGroupedBackground))
                                 .listRowSeparator(.hidden)
                                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                                .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                                    Button {
+                                        editingTodo = todo
+                                        editingText = todo.title
+                                    } label: {
+                                        Image(systemName: "pencil")
+                                    }
+                                    .tint(.yellow)
+                                }
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                     Button(role: .destructive) {
                                         todoVM.deleteTodo(todo: todo)
@@ -226,15 +248,15 @@ struct TodoListView: View {
                         Text("완료한 일")
                             .font(.subheadline)
                             .fontWeight(.semibold)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(showingCompleted ? .primary : .secondary)
                             .listRowBackground(Color(.systemGroupedBackground))
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 20, leading: 20, bottom: 2, trailing: 20))
 
                         ForEach(todoVM.completedTodos) { todo in
                             Text(todo.title)
-                                .strikethrough()
-                                .foregroundColor(.secondary)
+                                .strikethrough(color: showingCompleted ? .primary : .secondary)
+                                .foregroundColor(showingCompleted ? .primary : .secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.vertical, 14)
                                 .padding(.horizontal, 16)
@@ -311,6 +333,22 @@ struct TodoListView: View {
                 excludedTodoIDFromPicker = nil
                 showNextTodoPicker = false
             }
+        }
+        .alert("할 일 수정", isPresented: Binding(
+            get: { editingTodo != nil },
+            set: { if !$0 { editingTodo = nil } }
+        )) {
+            TextField("할 일", text: $editingText)
+            Button("저장") {
+                if let todo = editingTodo {
+                    let trimmed = editingText.trimmingCharacters(in: .whitespaces)
+                    if !trimmed.isEmpty {
+                        todoVM.updateTitle(todo: todo, newTitle: trimmed)
+                    }
+                }
+                editingTodo = nil
+            }
+            Button("취소", role: .cancel) { editingTodo = nil }
         }
         .alert("오늘 하루도 고생하셨어요! 🎉", isPresented: $showAllDoneMessage) {
             Button("확인") {}
@@ -868,10 +906,12 @@ struct ActiveTaskCard: View {
 
 struct TodoRow: View {
     let todo: TodoItem
+    var dimmed: Bool = false
 
     var body: some View {
         Text(todo.title)
             .font(.body)
+            .foregroundColor(dimmed ? .secondary : .primary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 14)
             .padding(.horizontal, 16)
