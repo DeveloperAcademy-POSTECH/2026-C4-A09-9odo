@@ -5,30 +5,44 @@
 //  Created by 김나영 on 7/21/26.
 //
 
+// SimpleEntry: 변수들을 담는 모델 역할..?
+// Provider: 뷰모델 역할..?
+// EntryView: 뷰 역할
+
 import WidgetKit
 import SwiftUI
 
-struct Provider: AppIntentTimelineProvider {
+struct SimpleEntry: TimelineEntry {
+    let date: Date
+    let nextAlarmTime: Date?
+    let isMissionDoneToday: Bool
+}
+
+struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> SimpleEntry {
-        SimpleEntry(date: Date(), configuration: ConfigurationAppIntent())
+        SimpleEntry(date: Date(), nextAlarmTime: Date().addingTimeInterval(3600), isMissionDoneToday: false)
     }
 
-    func snapshot(for configuration: ConfigurationAppIntent, in context: Context) async -> SimpleEntry {
-        SimpleEntry(date: Date(), configuration: configuration)
+    func getSnapshot(in context: Context, completion: @escaping (SimpleEntry) -> ()) {
+        let entry = SimpleEntry(date: Date(), nextAlarmTime: Date().addingTimeInterval(3600), isMissionDoneToday: false)
+        completion(entry)
     }
     
-    func timeline(for configuration: ConfigurationAppIntent, in context: Context) async -> Timeline<SimpleEntry> {
-        var entries: [SimpleEntry] = []
+    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> ()) {
+        
+        // 1. 공용 우체통 열기
+        let sharedDefaults = UserDefaults(suiteName: "group.com.9r.9odo")
+        
+        // 2. 데이터 꺼내기 (없을 수도 있으니 안전하게 꺼냄)
+        let savedAlarmTime = sharedDefaults?.object(forKey: "nextAlarmTime") as? Date
+        let isDone = sharedDefaults?.bool(forKey: "isMissionDoneToday") ?? false
+        
+        // 3. Entry에 담기
+        let entry = SimpleEntry(date: Date(), nextAlarmTime: savedAlarmTime, isMissionDoneToday: isDone)
 
-        // Generate a timeline consisting of five entries an hour apart, starting from the current date.
-        let currentDate = Date()
-        for hourOffset in 0 ..< 5 {
-            let entryDate = Calendar.current.date(byAdding: .hour, value: hourOffset, to: currentDate)!
-            let entry = SimpleEntry(date: entryDate, configuration: configuration)
-            entries.append(entry)
-        }
-
-        return Timeline(entries: entries, policy: .atEnd)
+        // 4. 타임라인 반환 (.never: 자기 혼자 새로고침 안 함. 앱에서 신호 줄 때만 새로고침 됨)
+        let timeline = Timeline(entries: [entry], policy: .never)
+        completion(timeline)
     }
 
 //    func relevances() async -> WidgetRelevances<ConfigurationAppIntent> {
@@ -36,22 +50,43 @@ struct Provider: AppIntentTimelineProvider {
 //    }
 }
 
-struct SimpleEntry: TimelineEntry {
-    let date: Date
-    let configuration: ConfigurationAppIntent
-}
-
 struct _odoWidgetEntryView : View {
     var entry: Provider.Entry
 
     var body: some View {
-        VStack {
-            Text("Time:")
-            Text(entry.date, style: .time)
-
-            Text("Favorite Emoji:")
-            Text(entry.configuration.favoriteEmoji)
+        VStack(spacing: 8) {
+            if entry.isMissionDoneToday {
+                // 경우 1. 오늘 미션을 끝냈을 때
+                Text("축하해요!")
+                    .font(.headline)
+                Text("오늘 계획한 일을 모두 끝냈어요")
+                    .font(.caption)
+                    .foregroundColor(.gray)
+                
+            } else if let alarmTime = entry.nextAlarmTime {
+                // 경우 2. 예정된 알람이 있을 때
+                // TODO: 현재 수행하고 있는 일이 적혀있어야 함
+                Text("알람")
+                    .font(.subheadline)
+                    .foregroundColor(.gray)
+                
+                Text(alarmTime.formatted(date: .omitted, time: .shortened))
+                    .font(.title)
+                    .fontWeight(.bold)
+                    .foregroundColor(.blue)
+                
+            } else {
+                // 경우 3. 설정된 알람이 없을 때
+                Text("시작해 볼까요?")
+                    .font(.headline)
+                    .foregroundColor(.gray)
+                Text("설정된 알람이 없어요/n새로운 일을 계획해 보세요")
+                    .font(.caption2)
+                    .foregroundColor(.gray)
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .containerBackground(Color(uiColor: .systemBackground), for: .widget)
     }
 }
 
@@ -59,30 +94,18 @@ struct _odoWidget: Widget {
     let kind: String = "_odoWidget"
 
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: kind, intent: ConfigurationAppIntent.self, provider: Provider()) { entry in
+        StaticConfiguration(kind: kind, provider: Provider()) { entry in
             _odoWidgetEntryView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
         }
-    }
-}
-
-extension ConfigurationAppIntent {
-    fileprivate static var smiley: ConfigurationAppIntent {
-        let intent = ConfigurationAppIntent()
-        intent.favoriteEmoji = "😀"
-        return intent
-    }
-    
-    fileprivate static var starEyes: ConfigurationAppIntent {
-        let intent = ConfigurationAppIntent()
-        intent.favoriteEmoji = "🤩"
-        return intent
+        .configurationDisplayName("9odo 예약 알람")
+        .description("다음 기상 시간과 미션 상태를 확인할 수 있습니다.")
+        // 크기 지원
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
 #Preview(as: .systemSmall) {
     _odoWidget()
 } timeline: {
-    SimpleEntry(date: .now, configuration: .smiley)
-    SimpleEntry(date: .now, configuration: .starEyes)
+    SimpleEntry(date: .now, nextAlarmTime: Date(), isMissionDoneToday: false)
 }
