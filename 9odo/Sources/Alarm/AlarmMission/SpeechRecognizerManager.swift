@@ -14,6 +14,8 @@ class SpeechRecognizerManager {
     var recognizedText: String = ""
     var isRecording: Bool = false
     var isAuthorized: Bool = false
+    /// 파형 시각화용 레벨 (0.0~1.0, 최대 40개)
+    var audioLevels: [Float] = []
     
     // 한국어 인식기 세팅
     private let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "ko-KR"))
@@ -53,8 +55,9 @@ class SpeechRecognizerManager {
             let inputNode = audioEngine.inputNode
             let recordingFormat = inputNode.outputFormat(forBus: 0)
             
-            inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { buffer, _ in
+            inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { [weak self] buffer, _ in
                 request.append(buffer)
+                self?.sampleLevel(buffer: buffer)
             }
             
             audioEngine.prepare()
@@ -88,9 +91,25 @@ class SpeechRecognizerManager {
         audioEngine.inputNode.removeTap(onBus: 0)
         recognitionRequest?.endAudio()
         recognitionTask?.cancel()
-        
+
         DispatchQueue.main.async {
             self.isRecording = false
+            self.audioLevels = []
+        }
+    }
+
+    // 4. 오디오 레벨 샘플링
+    private func sampleLevel(buffer: AVAudioPCMBuffer) {
+        guard let data = buffer.floatChannelData?[0] else { return }
+        let count = Int(buffer.frameLength)
+        guard count > 0 else { return }
+        var sum: Float = 0
+        for i in 0..<count { sum += data[i] * data[i] }
+        let rms = sqrt(sum / Float(count))
+        let normalized = min(1.0, rms * 20)
+        DispatchQueue.main.async {
+            self.audioLevels.append(normalized)
+            if self.audioLevels.count > 40 { self.audioLevels.removeFirst() }
         }
     }
 }

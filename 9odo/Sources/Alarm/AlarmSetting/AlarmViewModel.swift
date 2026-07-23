@@ -55,7 +55,7 @@ enum AlarmWeekday: Int, CaseIterable, Identifiable, Hashable, Codable {
 struct AlarmGroupRecord: Codable, Identifiable {
     let groupID: UUID
     var id: UUID { groupID }
-    let entries: [AlarmEntry]   // 요일별 alarmID
+    let entries: [AlarmEntry]
     let hour: Int
     let minute: Int
     let isRepeat: Bool
@@ -72,28 +72,11 @@ struct AlarmGroupRecord: Codable, Identifiable {
     }
 }
 
-// MARK: - MissionPhrase
-
-struct MissionPhrase: Identifiable, Hashable {
-    let id: Int
-    let text: String
-    let isCustom: Bool
-
-    static let allPhrases: [MissionPhrase] = [
-        MissionPhrase(id: 0, text: "나는 오늘 하루도 최선을 다할 것이다", isCustom: false),
-        MissionPhrase(id: 1, text: "오늘도 활기차게 시작하자", isCustom: false),
-        MissionPhrase(id: 2, text: "할 수 있다 해낼 수 있다", isCustom: false),
-        MissionPhrase(id: 3, text: "나는 무엇이든 이루어낼 수 있다", isCustom: false),
-        MissionPhrase(id: 4, text: "오늘의 나는 어제보다 더 강하다", isCustom: false),
-        MissionPhrase(id: 5, text: "직접 입력", isCustom: true)
-    ]
-}
-
 // MARK: - AlarmViewModel
 
 @Observable
 class AlarmViewModel {
-    var wakeUpTime: Date = Date()
+    var wakeUpTime: Date = Date().addingTimeInterval(3 * 60)
     var scheduledGroups: [AlarmGroupRecord] = []
     var isAuthorized: Bool = false
 
@@ -102,19 +85,10 @@ class AlarmViewModel {
     var showVoiceMission: Bool = false
     var activeAlarmID: String? = nil
 
-    var selectedPhrase: MissionPhrase = MissionPhrase.allPhrases[0]
-    var customPhraseText: String = ""
-
-    // 요일 선택 (단일 선택)
-    var selectedWeekday: AlarmWeekday = .monday
-    // 1회 알람 — 미션 완료 시 자동 취소
+    // 요일 선택 (TodoListView에서 설정) — 기본값: 오늘 요일
+    var selectedWeekday: AlarmWeekday = AlarmWeekday(rawValue: Calendar.current.component(.weekday, from: Date())) ?? .monday
     let isRepeat: Bool = false
 
-    var activePhraseText: String {
-        selectedPhrase.isCustom ? customPhraseText : selectedPhrase.text
-    }
-
-    // UI 관여 x
     @ObservationIgnored private let alarmManager = AlarmManager.shared
 
     // MARK: - 권한 / 목록
@@ -137,13 +111,13 @@ class AlarmViewModel {
     }
 
     // MARK: - 알람 예약
-
-    func scheduleAlarm() async {
+    /// todoTitle: 선택한 투두의 제목 (미션 문구로 사용)
+    /// completion: 성공 시 (groupID, fireDate) 반환
+    func scheduleAlarm(todoTitle: String, completion: ((UUID, Date) -> Void)? = nil) async {
         let groupID = UUID()
         let hour = Calendar.current.component(.hour, from: wakeUpTime)
         let minute = Calendar.current.component(.minute, from: wakeUpTime)
 
-        // 사운드 파일 설정
         let fileManager = FileManager.default
         let soundsURL = fileManager.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("Sounds")
         let tempURL = soundsURL.appendingPathComponent(audioManager.soundFileName)
@@ -158,7 +132,7 @@ class AlarmViewModel {
         }
 
         let alertContent = AlarmPresentation.Alert(
-            title: "다짐을 외칠 시간입니다",
+            title: "약속한 시간이 되었습니다",
             secondaryButton: AlarmButton(text: "다짐 외치러 가기", textColor: .white, systemImageName: "mic.fill"),
             secondaryButtonBehavior: .custom
         )
@@ -168,7 +142,6 @@ class AlarmViewModel {
             tintColor: .blue
         )
 
-        // 선택된 요일 하나에 대해 .fixed 알람 예약
         let alarmID = UUID()
         let fireDate = selectedWeekday.nextOccurrenceDate(hour: hour, minute: minute)
 
@@ -189,18 +162,109 @@ class AlarmViewModel {
                 hour: hour,
                 minute: minute,
                 isRepeat: isRepeat,
-                missionPhrase: activePhraseText,
+                missionPhrase: todoTitle,
                 soundFileName: soundFileName
             )
             AlarmGroupStore.saveGroup(group)
-
             fetchAlarms()
-            DispatchQueue.main.async {
+
+            await MainActor.run {
                 self.audioManager.hasRecorded = false
+                completion?(groupID, fireDate)
             }
         } catch {
             print("알람 예약 실패: \(error)")
             try? fileManager.removeItem(at: soundURL)
+        }
+    }
+
+    // MARK: - 알람 재설정 (기존 사운드 파일 재사용)
+
+    @discardableResult
+    func rescheduleAlarm(groupID: UUID, newFireDate: Date, completion: ((UUID, Date) -> Void)? = nil) async -> Bool {
+        let allGroups = AlarmGroupStore.loadGroups()
+        print("rescheduleAlarm: 찾는 groupID=\(groupID), 저장된 그룹 수=\(allGroups.count)")
+        guard let oldGroup = allGroups.first(where: { $0.groupID == groupID }) else {
+            print("rescheduleAlarm: 그룹을 찾지 못함")
+            return false
+        }
+
+        // 기존 알람 취소
+        for entry in oldGroup.entries {
+            try? alarmManager.cancel(id: entry.alarmID)
+        }
+
+        let newGroupID = UUID()
+        let newAlarmID = UUID()
+
+        // 최소 2분 앞으로 보장
+        let safeFireDate = max(newFireDate, Date().addingTimeInterval(2 * 60))
+
+        // 사운드 파일 존재 여부 확인
+        let soundsURL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Sounds")
+        let soundFileURL = soundsURL.appendingPathComponent(oldGroup.soundFileName)
+        let soundFileExists = FileManager.default.fileExists(atPath: soundFileURL.path)
+        print("rescheduleAlarm: 사운드 파일 존재=\(soundFileExists), 경로=\(soundFileURL.path)")
+        print("rescheduleAlarm: 새 알람 시간=\(safeFireDate)")
+
+        let alertContent = AlarmPresentation.Alert(
+            title: "약속한 시간이 되었습니다",
+            secondaryButton: AlarmButton(text: "다짐 외치러 가기", textColor: .white, systemImageName: "mic.fill"),
+            secondaryButtonBehavior: .custom
+        )
+        let attributes = AlarmAttributes<MissionMetadata>(
+            presentation: AlarmPresentation(alert: alertContent),
+            metadata: MissionMetadata(),
+            tintColor: .blue
+        )
+
+        // 사운드 파일이 있으면 사용, 없으면 사운드 없이 예약
+        let configuration: AlarmManager.AlarmConfiguration<MissionMetadata>
+        if soundFileExists {
+            configuration = AlarmManager.AlarmConfiguration<MissionMetadata>(
+                schedule: .fixed(safeFireDate),
+                attributes: attributes,
+                secondaryIntent: OpenMissionIntent(alarmID: newAlarmID.uuidString),
+                sound: .named(oldGroup.soundFileName)
+            )
+        } else {
+            configuration = AlarmManager.AlarmConfiguration<MissionMetadata>(
+                schedule: .fixed(safeFireDate),
+                attributes: attributes,
+                secondaryIntent: OpenMissionIntent(alarmID: newAlarmID.uuidString)
+            )
+        }
+
+        do {
+            let _ = try await alarmManager.schedule(id: newAlarmID, configuration: configuration)
+
+            AlarmGroupStore.removeGroup(groupID: groupID)
+
+            let cal = Calendar.current
+            let weekdayValue = cal.component(.weekday, from: safeFireDate)
+            let newWeekday = AlarmWeekday(rawValue: weekdayValue) ?? selectedWeekday
+
+            let newGroup = AlarmGroupRecord(
+                groupID: newGroupID,
+                entries: [AlarmGroupRecord.AlarmEntry(alarmID: newAlarmID, weekday: newWeekday)],
+                hour: cal.component(.hour, from: safeFireDate),
+                minute: cal.component(.minute, from: safeFireDate),
+                isRepeat: isRepeat,
+                missionPhrase: oldGroup.missionPhrase,
+                soundFileName: soundFileExists ? oldGroup.soundFileName : ""
+            )
+            AlarmGroupStore.saveGroup(newGroup)
+            fetchAlarms()
+
+            await MainActor.run {
+                completion?(newGroupID, safeFireDate)
+            }
+            print("rescheduleAlarm: 성공 → \(safeFireDate)")
+            return true
+        } catch {
+            print("rescheduleAlarm: 실패 타입=\(type(of: error)), 메시지=\(error)")
+            return false
         }
     }
 
@@ -209,12 +273,10 @@ class AlarmViewModel {
     func deleteAlarmGroup(groupID: UUID) {
         guard let group = AlarmGroupStore.loadGroups().first(where: { $0.groupID == groupID }) else { return }
 
-        // 모든 AlarmKit 알람 취소
         for entry in group.entries {
             try? alarmManager.cancel(id: entry.alarmID)
         }
 
-        // 사운드 파일 삭제
         let soundsURL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("Sounds")
         try? FileManager.default.removeItem(at: soundsURL.appendingPathComponent(group.soundFileName))
 
@@ -232,25 +294,33 @@ class AlarmViewModel {
     }
 }
 
-// MARK: - 그룹 저장소 (UserDefaults)
+// MARK: - 그룹 저장소 (파일 기반 — SIGKILL에도 안전)
 
 enum AlarmGroupStore {
-    private static let key = "alarmGroups"
+    private static var storeURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("alarmGroups.json")
+    }
 
     static func loadGroups() -> [AlarmGroupRecord] {
-        guard let data = UserDefaults.standard.data(forKey: key),
+        guard let data = try? Data(contentsOf: storeURL),
               let groups = try? JSONDecoder().decode([AlarmGroupRecord].self, from: data) else {
             return []
         }
         return groups
     }
 
+    private static func persist(_ groups: [AlarmGroupRecord]) {
+        if let data = try? JSONEncoder().encode(groups) {
+            try? data.write(to: storeURL, options: .atomic)
+        }
+    }
+
     static func saveGroup(_ group: AlarmGroupRecord) {
         var groups = loadGroups()
         groups.append(group)
-        if let data = try? JSONEncoder().encode(groups) {
-            UserDefaults.standard.set(data, forKey: key)
-        }
+        persist(groups)
+        print("AlarmGroupStore: 저장 완료 (총 \(groups.count)개)")
     }
 
     static func updateGroup(_ group: AlarmGroupRecord) {
@@ -258,20 +328,15 @@ enum AlarmGroupStore {
         if let idx = groups.firstIndex(where: { $0.groupID == group.groupID }) {
             groups[idx] = group
         }
-        if let data = try? JSONEncoder().encode(groups) {
-            UserDefaults.standard.set(data, forKey: key)
-        }
+        persist(groups)
     }
 
     static func removeGroup(groupID: UUID) {
         var groups = loadGroups()
         groups.removeAll { $0.groupID == groupID }
-        if let data = try? JSONEncoder().encode(groups) {
-            UserDefaults.standard.set(data, forKey: key)
-        }
+        persist(groups)
     }
 
-    /// alarmID로 해당 그룹과 entry 찾기
     static func findEntry(alarmID: UUID) -> (group: AlarmGroupRecord, entry: AlarmGroupRecord.AlarmEntry)? {
         for group in loadGroups() {
             if let entry = group.entries.first(where: { $0.alarmID == alarmID }) {
