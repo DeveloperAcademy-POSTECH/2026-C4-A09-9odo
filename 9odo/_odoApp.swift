@@ -6,12 +6,14 @@
 //
 
 import SwiftUI
+import SwiftData
 
 @main
 struct _odoApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            TodoListContainerView()
         }
+        .modelContainer(for: TodoItem.self)
     }
 }
