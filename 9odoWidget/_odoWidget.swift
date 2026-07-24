@@ -16,15 +16,16 @@ struct SimpleEntry: TimelineEntry {
     let date: Date
     let nextAlarmTime: Date?
     let isMissionDoneToday: Bool
+    let nextMissionPhrase: String?
 }
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> SimpleEntry {
-        SimpleEntry(date: Date(), nextAlarmTime: Date().addingTimeInterval(3600), isMissionDoneToday: false)
+        SimpleEntry(date: Date(), nextAlarmTime: Date().addingTimeInterval(3600), isMissionDoneToday: false, nextMissionPhrase: "테스트 미션")
     }
 
     func getSnapshot(in context: Context, completion: @escaping (SimpleEntry) -> ()) {
-        let entry = SimpleEntry(date: Date(), nextAlarmTime: Date().addingTimeInterval(3600), isMissionDoneToday: false)
+        let entry = SimpleEntry(date: Date(), nextAlarmTime: Date().addingTimeInterval(3600), isMissionDoneToday: false, nextMissionPhrase: "테스트 미션")
         completion(entry)
     }
     
@@ -36,9 +37,10 @@ struct Provider: TimelineProvider {
         // 2. 데이터 꺼내기 (없을 수도 있으니 안전하게 꺼냄)
         let savedAlarmTime = sharedDefaults?.object(forKey: "nextAlarmTime") as? Date
         let isDone = sharedDefaults?.bool(forKey: "isMissionDoneToday") ?? false
+        let savedMission = sharedDefaults?.string(forKey: "nextMissionPhrase")
         
         // 3. Entry에 담기
-        let entry = SimpleEntry(date: Date(), nextAlarmTime: savedAlarmTime, isMissionDoneToday: isDone)
+        let entry = SimpleEntry(date: Date(), nextAlarmTime: savedAlarmTime, isMissionDoneToday: isDone, nextMissionPhrase: savedMission)
 
         // 4. 타임라인 반환 (.never: 자기 혼자 새로고침 안 함. 앱에서 신호 줄 때만 새로고침 됨)
         let timeline = Timeline(entries: [entry], policy: .never)
@@ -66,9 +68,16 @@ struct _odoWidgetEntryView : View {
             } else if let alarmTime = entry.nextAlarmTime {
                 // 경우 2. 예정된 알람이 있을 때
                 // TODO: 현재 수행하고 있는 일이 적혀있어야 함
-                Text("알람")
-                    .font(.subheadline)
-                    .foregroundColor(.gray)
+                if let mission = entry.nextMissionPhrase {
+                    Text(mission)
+                        .font(.headline)
+                        .lineLimit(1)
+                }
+                else {
+                    Text("알람")
+                        .font(.subheadline)
+                        .foregroundColor(.gray)
+                }
                 
                 Text(alarmTime.formatted(date: .omitted, time: .shortened))
                     .font(.title)
@@ -80,7 +89,7 @@ struct _odoWidgetEntryView : View {
                 Text("시작해 볼까요?")
                     .font(.headline)
                     .foregroundColor(.gray)
-                Text("설정된 알람이 없어요/n새로운 일을 계획해 보세요")
+                Text("설정된 알람이 없어요\n새로운 일을 계획해 보세요")
                     .font(.caption2)
                     .foregroundColor(.gray)
             }
@@ -107,5 +116,5 @@ struct _odoWidget: Widget {
 #Preview(as: .systemSmall) {
     _odoWidget()
 } timeline: {
-    SimpleEntry(date: .now, nextAlarmTime: Date(), isMissionDoneToday: false)
+    SimpleEntry(date: .now, nextAlarmTime: Date(), isMissionDoneToday: false, nextMissionPhrase: "")
 }
