@@ -176,10 +176,9 @@ class AlarmViewModel {
             
             if let sharedDefaults = UserDefaults(suiteName: "group.com.9r.9odo") {
                 // 위젯에서 읽을 수 있도록 다음 알람 시간 및 태스크 이름을 저장
+                sharedDefaults.set(Date(), forKey: "startDate")
                 sharedDefaults.set(fireDate, forKey: "nextAlarmTime")
                 sharedDefaults.set(todoTitle, forKey: "nextMissionPhrase")
-                
-                // TODO: (임시) 오늘 미션을 완료했는지 여부도 일단 false로 초기화
                 sharedDefaults.set(false, forKey: "isMissionDoneToday")
                 
                 // 위젯에게 데이터가 바뀌었으니 화면 새로고침하라고 신호를 보냄

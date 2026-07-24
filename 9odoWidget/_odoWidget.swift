@@ -17,15 +17,16 @@ struct SimpleEntry: TimelineEntry {
     let nextAlarmTime: Date?
     let isMissionDoneToday: Bool
     let nextMissionPhrase: String?
+    let startDate: Date?
 }
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> SimpleEntry {
-        SimpleEntry(date: Date(), nextAlarmTime: Date().addingTimeInterval(3600), isMissionDoneToday: false, nextMissionPhrase: "테스트 미션")
+        SimpleEntry(date: Date(), nextAlarmTime: Date().addingTimeInterval(3600), isMissionDoneToday: false, nextMissionPhrase: "테스트 미션", startDate: Date())
     }
 
     func getSnapshot(in context: Context, completion: @escaping (SimpleEntry) -> ()) {
-        let entry = SimpleEntry(date: Date(), nextAlarmTime: Date().addingTimeInterval(3600), isMissionDoneToday: false, nextMissionPhrase: "테스트 미션")
+        let entry = SimpleEntry(date: Date(), nextAlarmTime: Date().addingTimeInterval(3600), isMissionDoneToday: false, nextMissionPhrase: "테스트 미션", startDate: Date())
         completion(entry)
     }
     
@@ -38,9 +39,10 @@ struct Provider: TimelineProvider {
         let savedAlarmTime = sharedDefaults?.object(forKey: "nextAlarmTime") as? Date
         let isDone = sharedDefaults?.bool(forKey: "isMissionDoneToday") ?? false
         let savedMission = sharedDefaults?.string(forKey: "nextMissionPhrase")
+        let savedStartDate = sharedDefaults?.object(forKey: "startDate") as? Date
         
         // 3. Entry에 담기
-        let entry = SimpleEntry(date: Date(), nextAlarmTime: savedAlarmTime, isMissionDoneToday: isDone, nextMissionPhrase: savedMission)
+        let entry = SimpleEntry(date: Date(), nextAlarmTime: savedAlarmTime, isMissionDoneToday: isDone, nextMissionPhrase: savedMission, startDate: savedStartDate)
 
         // 4. 타임라인 반환 (.never: 자기 혼자 새로고침 안 함. 앱에서 신호 줄 때만 새로고침 됨)
         let timeline = Timeline(entries: [entry], policy: .never)
@@ -56,7 +58,7 @@ struct _odoWidgetEntryView : View {
     var entry: Provider.Entry
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             if entry.isMissionDoneToday {
                 // 경우 1. 오늘 미션을 끝냈을 때
                 Text("축하해요!")
@@ -65,24 +67,44 @@ struct _odoWidgetEntryView : View {
                     .font(.caption)
                     .foregroundColor(.gray)
                 
-            } else if let alarmTime = entry.nextAlarmTime {
+            } else if let endDate = entry.nextAlarmTime, let startDate = entry.startDate {
                 // 경우 2. 예정된 알람이 있을 때
-                // TODO: 현재 수행하고 있는 일이 적혀있어야 함
-                if let mission = entry.nextMissionPhrase {
-                    Text(mission)
-                        .font(.headline)
-                        .lineLimit(1)
-                }
-                else {
-                    Text("알람")
-                        .font(.subheadline)
-                        .foregroundColor(.gray)
+                Text(entry.nextMissionPhrase ?? "알람")
+                    .font(.headline)
+                    .fontWeight(.bold)
+                    .lineLimit(2)
+                
+                Text("\(startDate.formatted(date: .omitted, time: .shortened)) - \(endDate.formatted(date: .omitted, time: .shortened))")
+                    .font(.subheadline)
+                    .foregroundColor(.gray)
+                
+                Spacer()
+                
+                HStack(alignment: .bottom) {
+                    // 실시간 카운트다운 (시간 텍스트)
+                    Text(endDate, style: .timer)
+                        .font(.system(size: 32, weight: .bold))
+                        .monospacedDigit() // 숫자가 바뀔 때 좌우로 안 흔들리게 고정 폭 설정
+                    
+                    Spacer()
+                    
+                    // 완료 체크 버튼
+                    // TODO: Button(intent:)를 써야 실제로 동작. 여긴 일단 UI만
+                    Image(systemName: "checkmark")
+                        .font(.title2)
+                        .fontWeight(.bold)
+                        .foregroundColor(.white)
+                        .frame(width: 48, height: 48)
+                        .background(Color.blue)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
                 
-                Text(alarmTime.formatted(date: .omitted, time: .shortened))
-                    .font(.title)
-                    .fontWeight(.bold)
-                    .foregroundColor(.blue)
+                // 실시간 프로그레스 바
+                ProgressView(
+                    timerInterval: startDate...endDate,
+                    countsDown: false
+                )
+                .tint(.blue)
                 
             } else {
                 // 경우 3. 설정된 알람이 없을 때
@@ -94,6 +116,7 @@ struct _odoWidgetEntryView : View {
                     .foregroundColor(.gray)
             }
         }
+        
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .containerBackground(Color(uiColor: .systemBackground), for: .widget)
     }
@@ -116,5 +139,5 @@ struct _odoWidget: Widget {
 #Preview(as: .systemSmall) {
     _odoWidget()
 } timeline: {
-    SimpleEntry(date: .now, nextAlarmTime: Date(), isMissionDoneToday: false, nextMissionPhrase: "")
+    SimpleEntry(date: .now, nextAlarmTime: Date(), isMissionDoneToday: false, nextMissionPhrase: "", startDate: Date())
 }
